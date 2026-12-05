@@ -1,2 +1,10 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Giữ đúng kiểu xuống dòng: file chạy trên Windows PHẢI là CRLF, nếu bị đổi sang LF thì chay.bat có thể lỗi
+*.bat  text eol=crlf
+*.ps1  text eol=crlf
+*.php  text eol=lf
+*.md   text eol=lf
+*.sql  text eol=lf
+*.yml  text eol=lf
+*.png  binary
+*.jpg  binary
+*.docx binary

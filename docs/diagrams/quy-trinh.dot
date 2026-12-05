@@ -1,0 +1,13 @@
+digraph G { rankdir=TB; nodesep=0.28; ranksep=0.4; bgcolor="white"; compound=true;
+ node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=10.5, margin="0.14,0.08", fillcolor="#ffffff", color="#7a8fb8"];
+ edge [fontname="DejaVu Sans", fontsize=9, color="#4b5d7e"];
+ subgraph cluster_a { label="1. Thu mua"; fontname="DejaVu Sans"; style="rounded,filled"; fillcolor="#f2f6ff"; color="#9db1d8";
+  a1 [label="Đề xuất mua\n(Thu mua)"]; a2 [label="Kiểm định\n(Kỹ thuật)"]; a3 [label="Dự toán + ROI\n(bất biến)"]; a4 [label="Duyệt theo hạn mức\n(Quản lý ≤ 300tr / Giám đốc)", fillcolor="#fff4d6"]; a5 [label="Chi cọc → Hoàn tất mua\n(Kế toán / Thu mua)"]; a1->a2->a3->a4->a5; }
+ subgraph cluster_b { label="2. Chuẩn bị bán"; fontname="DejaVu Sans"; style="rounded,filled"; fillcolor="#f4fbf6"; color="#9fd3b2";
+  b1 [label="Giấy tờ: nhập → xác minh\n(người khác nhập)", fillcolor="#fff4d6"]; b2 [label="Spa: dự toán → duyệt → nghiệm thu\n(ghi nợ gara được)", fillcolor="#fff4d6"]; b3 [label="Định giá: niêm yết + giá sàn\n(lịch sử giá)"]; b1->b2->b3; }
+ subgraph cluster_c { label="3. Bán hàng & tài chính"; fontname="DejaVu Sans"; style="rounded,filled"; fillcolor="#fffaf0"; color="#e8c46a";
+  c1 [label="Khách hàng → Đặt cọc\n(chặn bán dưới giá sàn)"]; c2 [label="Xác nhận bán (tiền mặt/trả góp)\nchốt giá vốn · bàn giao"]; c3 [label="Thu công nợ ngân hàng\nChi phí bán hàng (lập ≠ xác nhận)"]; c4 [label="Sổ giao dịch · Báo cáo lãi/lỗ · Tồn kho", fillcolor="#e6f6ec"]; c1->c2->c3->c4; }
+ a5 -> b1 [lhead=cluster_b]; b3 -> c1 [lhead=cluster_c];
+ d [label="Đảo đơn bán\n(đề xuất ≠ duyệt) → hoàn đúng bên\nxe về kho, giá vốn gốc giữ nguyên", fillcolor="#fde8ee", color="#e0345a"];
+ c2 -> d [style=dashed, color="#e0345a"]; d -> b1 [style=dashed, color="#e0345a", lhead=cluster_b];
+}

@@ -1,0 +1,15 @@
+# Cấu hình và dữ liệu cục bộ (KHÔNG đưa lên git)
+config/local.php
+runtime/
+*.log
+
+# Ảnh xe do người dùng tải lên
+uploads/cars/*
+!uploads/cars/.gitkeep
+
+# Hệ điều hành / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+config/showroom.local.php

@@ -1,0 +1,16 @@
+digraph G { rankdir=TB; nodesep=0.7; ranksep=0.75; bgcolor="white";
+ node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=13, margin="0.22,0.12", fillcolor="#e8f0fe", color="#2f7bff", penwidth=1.3];
+ edge [fontname="DejaVu Sans", fontsize=11, color="#4b5d7e", penwidth=1.2];
+ PROPOSED [label="Đề xuất mua", fillcolor="#f1f3f7", color="#8a97b3"]; BUYING [label="Chờ mua\n(đã duyệt)", fillcolor="#f1f3f7", color="#8a97b3"]; REJECTED [label="Không mua", fillcolor="#fde8ee", color="#e0345a"];
+ NEW [label="Mới nhập"]; SPA [label="Đang spa", fillcolor="#efe9fd", color="#8b5cf6"];
+ READY [label="Sẵn sàng bán", fillcolor="#e6f6ec", color="#22a05a"]; DEPOSITED [label="Đã cọc", fillcolor="#fff4d6", color="#e0a100"]; SOLD [label="Đã bán", fillcolor="#dbe7ff", color="#1c5cff"];
+ {rank=same; PROPOSED; BUYING; REJECTED}
+ {rank=same; NEW; SPA}
+ {rank=same; READY; DEPOSITED; SOLD}
+ PROPOSED -> BUYING [label=" duyệt"]; PROPOSED -> REJECTED [label=" từ chối", constraint=false];
+ BUYING -> NEW [label=" hoàn tất mua"];
+ NEW -> SPA [label=" lập phiếu spa"]; SPA -> NEW [label=" thiếu giấy tờ", style=dashed];
+ SPA -> READY [label=" nghiệm thu\n (đủ giấy tờ, có giá)"]; NEW -> READY [label=" đưa lên bán"];
+ READY -> DEPOSITED [label=" đặt cọc"]; DEPOSITED -> READY [label=" hủy cọc", constraint=false]; DEPOSITED -> SOLD [label=" xác nhận bán"];
+ SOLD -> NEW [label=" đảo đơn đã duyệt (hoàn tiền)", color="#e0345a", fontcolor="#e0345a", constraint=false];
+}

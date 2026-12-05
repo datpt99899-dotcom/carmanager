@@ -1,0 +1,14 @@
+digraph G { rankdir=TB; splines=ortho; nodesep=0.35; ranksep=0.55; bgcolor="white";
+ node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, margin="0.18,0.10", penwidth=1.2];
+ edge [fontname="DejaVu Sans", fontsize=9, color="#4b5d7e", penwidth=1.2];
+ user [label="Trình duyệt\n(Bootstrap 5.3 · giao diện tối/sáng · responsive)", fillcolor="#e8f0fe", color="#2f7bff"];
+ subgraph cluster_app { label="Ứng dụng PHP 8 (không framework, kiến trúc theo phân hệ)"; fontname="DejaVu Sans"; fontsize=12; style="rounded"; color="#9db1d8"; bgcolor="#f7f9fc";
+   pages [label="Trang theo phân hệ\ncars · purchases · spa · transactions\nfinance · customers · reports · inventory · admin", fillcolor="#ffffff", color="#2f7bff"];
+   partials [label="partials/\nkhung giao diện (sidebar, topbar)", fillcolor="#ffffff", color="#2f7bff"];
+   core [label="config/ — lõi nghiệp vụ\nauth · permissions (RBAC) · helpers\nfinance (sổ, công nợ) · purchase · dot4 (giá, giấy tờ, tồn kho)\nreversal (đảo đơn) · labels · legacy", fillcolor="#fff4d6", color="#e0a100"];
+   tools [label="tools/\nmigrate · install · kiemtra_du_lieu\nchay.bat (chạy 1 lệnh trên Windows)", fillcolor="#ffffff", color="#2f7bff"];
+ }
+ db [label="MariaDB / MySQL\n22 bảng · 47 khóa ngoại · 4 trigger bảo vệ sổ\nmigration đánh số 001–010", shape=cylinder, fillcolor="#e6f6ec", color="#22a05a"];
+ tests [label="Kiểm thử\ntests/e2e.php (388 kiểm tra, HTTP thật)\ntests/vong_doi_xe.py (105 bước)", fillcolor="#fde8ee", color="#e0345a"];
+ user -> pages [label=" HTTP"]; pages -> partials; pages -> core; core -> db [label=" PDO\n giao dịch + khóa dòng"]; tools -> db; tests -> pages [style=dashed, label=" gọi như người dùng"]; tests -> db [style=dashed];
+}

@@ -1,0 +1,12 @@
+digraph G { rankdir=TB; nodesep=0.35; ranksep=0.65; bgcolor="white";
+ node [shape=record, fontname="DejaVu Sans", fontsize=12, style="filled", fillcolor="#f7f9fc", color="#7a8fb8", penwidth=1.2];
+ edge [fontname="DejaVu Sans", fontsize=10, color="#4b5d7e", arrowsize=0.8, penwidth=1.1];
+ kh [label="{khachhang|họ tên · điện thoại · CCCD\l}"]; xe [label="{xe|(từ sơ đồ trước)\l}", fillcolor="#e8f0fe", color="#2f7bff"];
+ pb [label="{phieuban (cọc / bán)|trangthai_giaodich · giaban_chot\lgiavon_chot (chụp lúc bán)\l}", fillcolor="#fff4d6", color="#e0a100"];
+ bg [label="{bangiaoxe|biên bản bàn giao\l}"]; dao [label="{dao_don_ban|đề xuất / duyệt đảo đơn\l}"]; cpb [label="{chiphi_ban|người lập ≠ người xác nhận\l}"];
+ pn [label="{phieunhap · phieuspa|chứng từ mua / spa\l}"];
+ cn [label="{congno|PHAI_THU (ngân hàng) · PHAI_TRA (chủ xe, gara)\lmaphieuban · maphieunhap · maphieuspa\l}", fillcolor="#e6f6ec", color="#22a05a"];
+ gd [label="{giaodichtaichinh — SỔ CHỈ THÊM|loaiphieu THU/CHI · loai_nghiepvu · sotien\lchứng từ gốc · dao_cua (bút toán đảo)\l(trigger chặn sửa/xóa)\l}", fillcolor="#e6f6ec", color="#22a05a"];
+ nk [label="{nhatky_hethong|ai · làm gì · lúc nào (chỉ thêm)\l}", fillcolor="#fde8ee", color="#e0345a"];
+ kh -> pb [label=" 1-n"]; xe -> pb [label=" 1-n"]; pb -> bg; pb -> dao; pb -> cpb; pb -> cn; pn -> cn; cn -> gd; pb -> gd; pn -> gd; cpb -> gd; gd -> nk [style=dashed, label=" mọi thao tác"];
+}
