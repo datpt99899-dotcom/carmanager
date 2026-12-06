@@ -43,29 +43,95 @@ $hist = $pdo->query('SELECT * FROM chinhsach_hieuluc ORDER BY ma, hieuluc_tu DES
 $title = 'Chính sách';
 require_once __DIR__ . '/../partials/header.php';
 ?>
-<div class="page-head"><div><h1 class="page-title">Chính sách vận hành</h1>
-  <p class="page-subtitle">Các ngưỡng và quy tắc vận hành của showroom. Mỗi thay đổi có hiệu lực từ ngày bạn chọn; các lần thay đổi trước được giữ lại để tra cứu.</p></div></div>
-<?php foreach ($DEFS as $ma => [$lb, $type, $gc]): $cur = policy_row($pdo, $ma); ?>
-  <div class="card form-card mb-3">
-    <div class="d-flex justify-content-between flex-wrap gap-2"><div><b><?= e($lb) ?></b><div class="small text-muted"><?= e($gc) ?></div></div>
-      <div class="text-end"><span class="fs-5 fw-bold"><?= $cur ? e(policy_display_value($type, (string)$cur['gia_tri'])) : '—' ?></span>
-        <?php if ($cur && (int)$cur['la_tam'] === 1): ?><div class="text-warning small fw-bold">Chưa xác nhận — hãy đặt số thực tế</div><?php endif; ?></div></div>
-    <?php if (can('chinhsach.sua')): ?>
-    <form method="post" class="row g-2 mt-2"><?= csrf_field() ?><input type="hidden" name="ma" value="<?= e($ma) ?>">
-      <?php if ($type === 'doclist'): $curDocs = $cur ? array_filter(array_map('trim', explode(',', (string)$cur['gia_tri']))) : []; ?>
-      <div class="col-md-4 d-flex flex-column gap-1"><?php foreach (giayto_loai() as $c => $lbl): ?><label class="form-check small"><input class="form-check-input me-2" type="checkbox" name="docs[]" value="<?= e($c) ?>" <?= in_array($c, $curDocs, true) ? 'checked' : '' ?>><?= e($lbl) ?></label><?php endforeach; ?></div>
-      <?php elseif ($type === 'bool'): ?>
-      <div class="col-md-4"><select class="form-select" name="gia_tri"><option value="1" <?= ($cur['gia_tri'] ?? '1') === '1' ? 'selected' : '' ?>>Bật</option><option value="0" <?= ($cur['gia_tri'] ?? '1') === '0' ? 'selected' : '' ?>>Tắt</option></select></div>
-      <?php else: ?>
-      <div class="col-md-4"><input class="form-control" name="gia_tri" required placeholder="Giá trị mới" inputmode="numeric"></div>
-      <?php endif; ?>
-      <div class="col-md-4"><input class="form-control" type="date" name="hieuluc_tu" min="<?= e(date('Y-m-d')) ?>" value="<?= e(date('Y-m-d')) ?>" required></div>
-      <div class="col-md-4 d-grid"><button class="btn btn-outline-primary">Đặt phiên bản mới</button></div>
-    </form><?php endif; ?>
+<div class="page-head">
+  <h1 class="page-title">Chính sách vận hành</h1>
+  <a class="btn btn-outline-secondary" href="<?= url('admin/caidat.php') ?>"><i class="bi bi-arrow-left"></i>Cài đặt</a>
+</div>
+
+<section class="panel p-0 overflow-hidden mb-3">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Quy tắc / Chính sách</th><th>Giá trị đang áp dụng</th><th class="text-end" style="width:140px">Thao tác</th></tr></thead>
+      <tbody>
+        <?php foreach ($DEFS as $ma => [$lb, $type, $gc]): $cur = policy_row($pdo, $ma); ?>
+        <tr>
+          <td>
+            <b><?= e($lb) ?></b>
+            <div class="small text-muted"><?= e($gc) ?></div>
+          </td>
+          <td class="text-nowrap">
+            <span class="fw-bold text-primary"><?= $cur ? e(policy_display_value($type, (string)$cur['gia_tri'])) : '—' ?></span>
+            <?php if ($cur && (int)$cur['la_tam'] === 1): ?><div class="text-warning small fw-semibold">Chưa xác nhận</div><?php endif; ?>
+          </td>
+          <td class="text-end">
+            <?php if (can('chinhsach.sua')): ?>
+              <button type="button" class="btn btn-sm btn-outline-primary"
+                      data-pol-ma="<?= e($ma) ?>" data-pol-lb="<?= e($lb) ?>"
+                      data-pol-type="<?= e($type) ?>" data-pol-val="<?= e((string)($cur['gia_tri'] ?? '')) ?>">Điều chỉnh</button>
+            <?php endif; ?>
+          </td>
+        </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
   </div>
-<?php endforeach; ?>
-<h5 class="mt-4">Lịch sử phiên bản</h5>
-<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Chính sách</th><th>Giá trị</th><th>Hiệu lực từ</th><th>Đến</th></tr></thead><tbody>
-<?php foreach ($hist as $h): if (!isset($DEFS[$h['ma']])) continue; $t = $DEFS[$h['ma']][1]; ?><tr><td><?= e($DEFS[$h['ma']][0]) ?></td><td><?= e(policy_display_value($t, (string)preg_replace('/\s*\(tạm\)$/u', '', (string)$h['gia_tri']))) ?><?= (int)$h['la_tam'] ? ' <span class="text-warning small">(chưa xác nhận)</span>' : '' ?></td><td><?= e(date('d/m/Y', strtotime($h['hieuluc_tu']))) ?></td><td><?= $h['hieuluc_den'] ? e(date('d/m/Y', strtotime($h['hieuluc_den']))) : 'hiện tại' ?></td></tr><?php endforeach; ?>
-</tbody></table></div>
+</section>
+
+<div class="mb-2">
+  <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#polHistBox"><i class="bi bi-clock-history me-1"></i>Xem lịch sử thay đổi chính sách (<?= count($hist) ?>)</button>
+</div>
+<div class="collapse" id="polHistBox">
+  <section class="panel p-0 overflow-hidden">
+    <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Chính sách</th><th>Giá trị</th><th>Hiệu lực từ</th><th>Đến</th></tr></thead><tbody>
+    <?php foreach ($hist as $h): if (!isset($DEFS[$h['ma']])) continue; $t = $DEFS[$h['ma']][1]; ?>
+      <tr><td><?= e($DEFS[$h['ma']][0]) ?></td><td><?= e(policy_display_value($t, (string)preg_replace('/\s*\(tạm\)$/u', '', (string)$h['gia_tri']))) ?></td><td><?= e(date('d/m/Y', strtotime($h['hieuluc_tu']))) ?></td><td><?= $h['hieuluc_den'] ? e(date('d/m/Y', strtotime($h['hieuluc_den']))) : 'Hiện tại' ?></td></tr>
+    <?php endforeach; ?>
+    </tbody></table></div>
+  </section>
+</div>
+
+<?php if (can('chinhsach.sua')): ?>
+<div class="modal fade" id="modalEditPolicy" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" class="modal-content">
+      <?= csrf_field() ?><input type="hidden" name="ma" id="polMaInput" value="">
+      <div class="modal-header"><h5 class="modal-title" id="polModalTitle">Điều chỉnh chính sách</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-12" id="polValWrap"></div>
+          <div class="col-12"><label class="form-label">Áp dụng từ ngày *</label><input class="form-control" type="date" name="hieuluc_tu" min="<?= e(date('Y-m-d')) ?>" value="<?= e(date('Y-m-d')) ?>" required></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button><button class="btn btn-primary">Lưu phiên bản mới</button></div>
+    </form>
+  </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var docLabels = <?= json_encode(giayto_loai(), JSON_UNESCAPED_UNICODE) ?>;
+  document.querySelectorAll('[data-pol-ma]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var ma = btn.dataset.polMa, lb = btn.dataset.polLb, type = btn.dataset.polType, val = btn.dataset.polVal || '';
+      document.getElementById('polMaInput').value = ma;
+      document.getElementById('polModalTitle').textContent = lb;
+      var wrap = document.getElementById('polValWrap');
+      if (type === 'bool') {
+        wrap.innerHTML = '<label class="form-label">Trạng thái</label><select class="form-select" name="gia_tri"><option value="1"' + (val === '1' ? ' selected' : '') + '>Bật</option><option value="0"' + (val === '0' ? ' selected' : '') + '>Tắt</option></select>';
+      } else if (type === 'doclist') {
+        var cur = val.split(',').map(function(s){ return s.trim(); });
+        var html = '<label class="form-label">Chọn giấy tờ bắt buộc</label><div class="d-flex flex-column gap-1">';
+        Object.keys(docLabels).forEach(function (k) {
+          html += '<label class="form-check small"><input class="form-check-input me-2" type="checkbox" name="docs[]" value="' + k + '"' + (cur.indexOf(k) >= 0 ? ' checked' : '') + '>' + docLabels[k] + '</label>';
+        });
+        wrap.innerHTML = html + '</div>';
+      } else {
+        var moneyAttr = type === 'money' ? ' data-money' : '';
+        wrap.innerHTML = '<label class="form-label">Giá trị mới *</label><input class="form-control" name="gia_tri"' + moneyAttr + ' inputmode="numeric" required value="' + val.replace(/"/g, '&quot;') + '">';
+      }
+      new bootstrap.Modal(document.getElementById('modalEditPolicy')).show();
+    });
+  });
+});
+</script>
+<?php endif; ?>
 <?php require_once __DIR__ . '/../partials/footer.php'; ?>

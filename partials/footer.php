@@ -21,6 +21,7 @@ if (current_user()): ?>
 <div class="toast-wrap" id="toastWrap"></div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="<?= url('assets/ui.js') ?>?v=5"></script>
 <script>
 window.currencyFormat = n => new Intl.NumberFormat('vi-VN').format(Number(n||0));
 (function(){
@@ -82,7 +83,9 @@ document.addEventListener('DOMContentLoaded', function(){
   const cost = document.querySelector('[name="giavon"]');
   function recalc(){
     if(!buy || !spa || !cost) return;
-    cost.value = (parseFloat(buy.value||0) || 0) + (parseFloat(spa.value||0) || 0);
+    const p = window.tdcParseMoney || (x => parseFloat(x.value||0) || 0);
+    cost.value = p(buy) + p(spa);
+    if (window.tdcFormatMoneyInput) window.tdcFormatMoneyInput(cost);
   }
   if (buy && spa && cost) {
     buy.addEventListener('input', recalc); spa.addEventListener('input', recalc);

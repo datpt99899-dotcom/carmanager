@@ -6,6 +6,7 @@ require_once __DIR__ . '/../config/helpers.php';
 $title = 'Cài đặt';
 $tiles = [
     ['k-blue', 'bi-sliders', 'Chính sách', 'Hạn mức duyệt, thời hạn cọc, tách nhiệm vụ', url('admin/chinhsach.php'), can('chinhsach.xem')],
+    ['k-cyan', 'bi-car-front-fill', 'Danh mục hãng & dòng xe', 'Chuẩn hóa danh sách hãng xe, dòng xe gợi ý', url('admin/catalog.php'), can('danhmuc.sua')],
     ['k-violet', 'bi-person-gear', 'Người dùng & phân quyền', 'Tạo tài khoản, đổi vai trò, khóa/mở khóa', url('admin/users.php'), can('user.quanly')],
     ['k-amber', 'bi-journal-text', 'Nhật ký hệ thống', 'Truy vết mọi thao tác quan trọng', url('admin/audit.php'), can('nhatky.xem')],
     ['k-green', 'bi-key-fill', 'Đổi mật khẩu', 'Cập nhật mật khẩu đăng nhập của bạn', url('auth/change_password.php'), true],

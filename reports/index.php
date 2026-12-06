@@ -76,89 +76,29 @@ $title = "Báo cáo";
 require_once __DIR__ . "/../partials/header.php";
 ?>
 
-<div class="page-header">
-  <div>
-    <h1 class="page-title">Báo cáo và thống kê</h1>
-    <p class="page-subtitle">Chỉ sửa giao diện báo cáo, giữ nguyên dữ liệu và chức năng.</p>
-  </div>
+<div class="page-head">
+  <h1 class="page-title">Báo cáo lãi / lỗ</h1>
+  <form class="d-flex align-items-center gap-2" method="get">
+    <input class="form-control form-control-sm" type="month" name="month" value="<?= e($month) ?>" style="width:155px" onchange="this.form.submit()">
+    <button class="btn btn-sm btn-outline-secondary">Xem</button>
+  </form>
 </div>
 
-<form class="row g-3 filter-bar mb-4" method="get" style="max-width: 520px;">
-  <div class="col-8">
-    <label class="form-label">Tháng báo cáo</label>
-    <input class="form-control" type="text" name="month" value="<?= e($month) ?>" placeholder="YYYY-MM, ví dụ: 2026-03">
-  </div>
-  <div class="col-4 d-grid align-self-end">
-    <button class="btn btn-outline-secondary">Xem</button>
-  </div>
-</form>
-
-<div class="quick-grid compact-summary-row mb-4">
-  <?php echo can('gd.xem') ? '<a class="stat-tile" href="'.e(url('transactions/index.php')).'"><small>Số xe đã bán</small><b>'.(int)($sales['so_xe_ban'] ?? 0).'</b></a>' : '<div class="stat-tile"><small>Số xe đã bán</small><b>'.(int)($sales['so_xe_ban'] ?? 0).'</b></div>'; ?>
-  <div class="stat-tile"><small>Doanh thu</small><b><?= money($sales['tong_doanh_thu'] ?? 0) ?></b></div>
-  <div class="stat-tile"><small>Tổng giá vốn</small><b><?= money($totalCost) ?></b></div>
-  <?php echo can('cpb.xem') ? '<a class="stat-tile" href="'.e(url('finance/expenses.php')).'"><small>Chi phí bán hàng</small><b>'.money($totalExpense).'</b></a>' : '<div class="stat-tile"><small>Chi phí bán hàng</small><b>'.money($totalExpense).'</b></div>'; ?>
-  <div class="stat-tile"><small>Lãi / Lỗ (sau chi phí bán)</small><b class="<?= $totalProfit >= 0 ? 'text-success' : 'text-danger' ?>"><?= $totalProfit >= 0 ? money($totalProfit) : '-' . money(abs($totalProfit)) ?></b></div>
+<div class="kpi-grid">
+  <a class="kpi k-blue" href="<?= url('transactions/index.php?tab=ban') ?>"><span class="kpi-ic"><i class="bi bi-car-front-fill"></i></span><span class="kpi-body"><span class="kpi-label d-block">Xe đã bán trong tháng</span><span class="kpi-value"><?= (int)($sales['so_xe_ban'] ?? 0) ?><small>xe</small></span><span class="kpi-trend d-block">Doanh thu: <?= e(money_compact($sales['tong_doanh_thu'] ?? 0)) ?></span></span></a>
+  <div class="kpi k-cyan"><span class="kpi-ic"><i class="bi bi-wallet2"></i></span><span class="kpi-body"><span class="kpi-label d-block">Tổng giá vốn</span><span class="kpi-value"><?= e(money_compact($totalCost)) ?></span></span></div>
+  <a class="kpi k-amber" href="<?= url('finance/expenses.php') ?>"><span class="kpi-ic"><i class="bi bi-receipt"></i></span><span class="kpi-body"><span class="kpi-label d-block">Chi phí bán hàng</span><span class="kpi-value"><?= e(money_compact($totalExpense)) ?></span></span></a>
+  <div class="kpi <?= $totalProfit >= 0 ? 'k-green' : 'k-red' ?>"><span class="kpi-ic"><i class="bi bi-graph-up-arrow"></i></span><span class="kpi-body"><span class="kpi-label d-block">Lợi nhuận ròng tháng</span><span class="kpi-value"><?= e(money_compact($totalProfit)) ?></span><span class="kpi-trend d-block">Nợ thu <?= e(money_compact($debtOpen['PHAI_THU'] ?? 0)) ?> · trả <?= e(money_compact($debtOpen['PHAI_TRA'] ?? 0)) ?></span></span></div>
 </div>
 
-<div class="report-grid-6m mb-4">
+<div class="report-grid-6m mb-3">
   <div class="chart-panel">
-    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
-      <div>
-        <h3>Doanh thu 6 tháng gần nhất</h3>
-        <div class="chart-sub">So sánh doanh thu và số xe đã bán theo tháng</div>
-      </div>
-      <div class="info-chip"><i class="bi bi-graph-up-arrow me-2"></i>Xu hướng doanh thu</div>
-    </div>
-    <div class="chart-6m-wrap"><canvas id="sales6MonthChart"></canvas></div>
+    <div class="panel-head"><h3 class="panel-title"><i class="bi bi-bar-chart-line-fill text-primary"></i>Doanh thu &amp; số xe bán 6 tháng</h3></div>
+    <div class="chart-6m-wrap" style="height:215px"><canvas id="sales6MonthChart"></canvas></div>
   </div>
   <div class="chart-panel">
-    <h3>Tỷ lệ trạng thái xe</h3>
-    <div class="chart-sub">Cơ cấu tồn kho theo trạng thái</div>
-    <div class="chart-wrap-sm"><canvas id="inventoryChart"></canvas></div>
-  </div>
-</div>
-
-<div class="row g-4 mb-4">
-  <div class="col-lg-6">
-    <div class="card h-100">
-      <div class="card-header"><b>Báo cáo doanh số tháng <?= e($month) ?></b></div>
-      <div class="card-body">
-        <div class="row g-3">
-          <div class="col-md-6"><div class="info-chip w-100 justify-content-between"><span><i class="bi bi-car-front me-2"></i>Số xe đã bán</span><strong><?= (int)($sales['so_xe_ban'] ?? 0) ?></strong></div></div>
-          <div class="col-md-6"><div class="info-chip w-100 justify-content-between"><span><i class="bi bi-cash-coin me-2"></i>Doanh thu</span><strong><?= money($sales['tong_doanh_thu'] ?? 0) ?></strong></div></div>
-          <div class="col-md-6"><div class="info-chip w-100 justify-content-between"><span><i class="bi bi-wallet2 me-2"></i>Giá vốn</span><strong><?= money($totalCost) ?></strong></div></div>
-          <div class="col-md-6"><div class="info-chip w-100 justify-content-between"><span><i class="bi bi-graph-up me-2"></i>Lãi / Lỗ</span><strong class="<?= $totalProfit >= 0 ? 'text-success' : 'text-danger' ?>"><?= $totalProfit >= 0 ? money($totalProfit) : '-' . money(abs($totalProfit)) ?></strong></div></div>
-        </div>
-        <div class="small text-muted mt-3">Tính theo các phiếu bán có trạng thái Đã bán trong tháng. Lãi/lỗ = giá bán − giá vốn lúc bán − chi phí bán hàng đã xác nhận.</div>
-        <div class="small mt-2"><b>Công nợ hiện tại:</b> phải thu <?= money($debtOpen['PHAI_THU'] ?? 0) ?> · phải trả <?= money($debtOpen['PHAI_TRA'] ?? 0) ?></div>
-      </div>
-    </div>
-  </div>
-  <div class="col-lg-6">
-    <div class="card h-100">
-      <div class="card-header"><b>Báo cáo tồn kho theo trạng thái</b></div>
-      <div class="card-body">
-        <div class="table-responsive">
-          <table class="table table-sm align-middle mb-0">
-            <thead>
-              <tr><th>Trạng thái</th><th class="text-end">Số lượng</th></tr>
-            </thead>
-            <tbody>
-              <?php foreach ($inventoryRows as $item): ?>
-                <tr>
-                  <td><?php echo can('xe.xem') ? '<a href="' . e(url('cars/index.php?status=' . urlencode($item['code']))) . '">' . e($item['label']) . '</a>' : e($item['label']); ?></td>
-                  <td class="text-end fw-bold"><?= (int)$item['count'] ?></td>
-                </tr>
-              <?php endforeach; ?>
-              <?php if (empty($inventoryRows)): ?>
-                <tr><td colspan="2" class="text-center text-muted py-4">Chưa có dữ liệu tồn kho</td></tr>
-              <?php endif; ?>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+    <div class="panel-head"><h3 class="panel-title"><i class="bi bi-pie-chart-fill text-primary"></i>Cơ cấu kho hiện tại</h3></div>
+    <div class="chart-wrap-sm" style="height:215px"><canvas id="inventoryChart"></canvas></div>
   </div>
 </div>
 
@@ -233,14 +173,18 @@ function formatMoneyText(value){
   const amount = Math.round(Number(value) || 0);
   const sign = amount < 0 ? '-' : '';
   const abs = Math.abs(amount);
-  const ty = Math.floor(abs / 1000000000);
-  const trieu = Math.floor((abs % 1000000000) / 1000000);
-  const nghin = Math.floor((abs % 1000000) / 1000);
   if (abs === 0) return '0';
-  if (ty > 0) return sign + ty + ' tỉ' + (trieu > 0 ? ' ' + trieu + ' triệu' : '');
-  if (trieu > 0) return sign + trieu + ' triệu';
-  if (nghin > 0) return sign + nghin + ' nghìn';
-  return sign + new Intl.NumberFormat('vi-VN').format(abs);
+  if (abs >= 1000 && abs % 1000 === 0) {
+    const ty = Math.floor(abs / 1000000000);
+    const trieu = Math.floor((abs % 1000000000) / 1000000);
+    const nghin = Math.floor((abs % 1000000) / 1000);
+    const parts = [];
+    if (ty > 0) parts.push(ty + ' tỷ');
+    if (trieu > 0) parts.push(trieu + ' triệu');
+    if (nghin > 0) parts.push(nghin + ' nghìn');
+    return sign + parts.join(' ');
+  }
+  return sign + new Intl.NumberFormat('vi-VN').format(abs) + ' đ';
 }
 document.addEventListener('DOMContentLoaded', function () {
   const inventory = document.getElementById('inventoryChart');

@@ -35,7 +35,12 @@ if (!defined('DB_SKIP_CONNECT')) {
     $pdo = db_connect($__cfg, defined('DB_CREATE_IF_MISSING'));
   } catch (Throwable $e) {
     error_log('DB connection failed: ' . $e->getMessage());
+    $msg = 'Không kết nối được cơ sở dữ liệu. Kiểm tra MySQL đang chạy và cấu hình trong config/db.php hoặc config/local.php.';
+    if (PHP_SAPI === 'cli') {
+      fwrite(STDERR, $msg . PHP_EOL);
+      exit(1);
+    }
     http_response_code(503);
-    exit('Không kết nối được cơ sở dữ liệu. Kiểm tra MySQL đang chạy và cấu hình trong config/db.php hoặc config/local.php.');
+    exit($msg);
   }
 }

@@ -20,7 +20,7 @@ $madoitac = (int)($_POST['madoitac'] ?? 0);
 $garaMoi = trim((string)($_POST['gara_tu_nhap'] ?? ''));
 $ngaybatdau = trim((string)($_POST['ngaybatdau'] ?? date('Y-m-d')));
 $ngayketthuc = trim((string)($_POST['ngayketthuc_dukien'] ?? ''));
-$tongchiphi_dukien = is_numeric($_POST['tongchiphi_dukien'] ?? '') ? (float)$_POST['tongchiphi_dukien'] : 0.0;
+$tongchiphi_dukien = parse_money_input($_POST['tongchiphi_dukien'] ?? '') ?? 0.0;
 $trangthaiMoi = trim((string)($_POST['trangthai'] ?? 'OPEN'));
 $ghichu = trim((string)($_POST['ghichu'] ?? ''));
 $hangmucs = (array)($_POST['hangmuc_congviec'] ?? []);
@@ -41,8 +41,9 @@ try {
   foreach ($hangmucs as $i => $nameRaw) {
     $name = trim((string)$nameRaw);
     if ($name === '') continue;
-    $c = $costs[$i] ?? 0;
-    if (!is_numeric($c) || (float)$c < 0 || (float)$c > 1e11) throw new RuntimeException('Chi phí hạng mục "' . $name . '" không hợp lệ.');
+    $cRaw = trim((string)($costs[$i] ?? '0'));
+    $c = $cRaw === '' ? 0.0 : parse_money_input($cRaw);
+    if ($c === null || $c < 0 || $c > 1e11) throw new RuntimeException('Chi phí hạng mục "' . $name . '" không hợp lệ.');
     if (mb_strlen($name) > 100) throw new RuntimeException('Tên hạng mục tối đa 100 ký tự.');
     $detailRows[] = ['name' => $name, 'cost' => (float)$c, 'note' => trim((string)($notes[$i] ?? ''))];
   }

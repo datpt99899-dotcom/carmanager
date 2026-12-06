@@ -2,6 +2,7 @@
 require_once __DIR__ . "/../config/auth.php";
 require_once __DIR__ . "/../config/db.php";
 require_once __DIR__ . "/../config/helpers.php";
+require_once __DIR__ . "/../config/showroom_plus.php";
 require_perm('xe.sua');
 require_post();
 if ((int)($_POST['maxe'] ?? 0) <= 0) require_perm('xe.nhaptructiep'); // thêm xe trực tiếp = nhập xe tồn có sẵn, không qua duyệt thu mua
@@ -14,6 +15,10 @@ $sokhung = trim((string)($_POST['sokhung'] ?? ''));
 $somay = trim((string)($_POST['somay'] ?? ''));
 $hangxe = trim((string)($_POST['hangxe'] ?? ''));
 $dongxe = trim((string)($_POST['dongxe'] ?? ''));
+$phien_ban = trim((string)($_POST['phien_ban'] ?? ''));
+$hop_so = trim((string)($_POST['hop_so'] ?? ''));
+$nhien_lieu = trim((string)($_POST['nhien_lieu'] ?? ''));
+$so_doi_chu_raw = trim((string)($_POST['so_doi_chu'] ?? ''));
 $namsanxuat = (int)($_POST['namsanxuat'] ?? 0);
 $odo = (int)($_POST['odo'] ?? 0);
 $ngaynhap = trim((string)($_POST['ngaynhap'] ?? ''));
@@ -37,8 +42,15 @@ if ($odo < 0 || $odo > 2000000) $errors[] = 'ODO không hợp lệ.';
 if (!is_numeric($giamua_raw) || (float)$giamua_raw < 0 || (float)$giamua_raw > 1e12) $errors[] = 'Giá mua vào không hợp lệ.';
 if ($giaban_raw !== '' && (!is_numeric($giaban_raw) || (float)$giaban_raw < 0 || (float)$giaban_raw > 1e12)) $errors[] = 'Giá bán dự kiến không hợp lệ.';
 if ($ngaynhap !== '' && (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $ngaynhap) || !checkdate((int)substr($ngaynhap, 5, 2), (int)substr($ngaynhap, 8, 2), (int)substr($ngaynhap, 0, 4)))) $errors[] = 'Ngày nhập không hợp lệ.';
-foreach (['somay' => 50, 'mausac' => 30, 'xuatxu' => 30, 'tinhtrang_phaply' => 100, 'hinhanh' => 255] as $f => $max) {
+foreach (['somay' => 50, 'mausac' => 30, 'xuatxu' => 30, 'tinhtrang_phaply' => 100, 'hinhanh' => 255, 'phien_ban' => 80] as $f => $max) {
   if (mb_strlen($$f) > $max) $errors[] = "Trường $f vượt quá $max ký tự.";
+}
+if ($hop_so !== '' && !isset(car_transmission_options()[$hop_so])) $errors[] = 'Hộp số không hợp lệ.';
+if ($nhien_lieu !== '' && !isset(car_fuel_options()[$nhien_lieu])) $errors[] = 'Nhiên liệu không hợp lệ.';
+$so_doi_chu = null;
+if ($so_doi_chu_raw !== '') {
+  if (!ctype_digit($so_doi_chu_raw) || (int)$so_doi_chu_raw < 1 || (int)$so_doi_chu_raw > 20) $errors[] = 'Số đời chủ phải từ 1 đến 20.';
+  else $so_doi_chu = (int)$so_doi_chu_raw;
 }
 if ($errors) { flash_set('error', implode(' ', $errors)); redirect($back); }
 $giamua_vao = (float)$giamua_raw;
@@ -75,9 +87,9 @@ try {
     if ($giaban_dukien !== null && (float)$old['giasan'] > 0 && $giaban_dukien + 0.004 < (float)$old['giasan']) {
       throw new RuntimeException('Giá niêm yết không được thấp hơn giá sàn hiện tại (' . money($old['giasan']) . '). Hãy hạ giá sàn trước ở trang chi tiết xe.');
     }
-    $pdo->prepare("UPDATE xe SET bienso=?, sokhung=?, somay=?, hangxe=?, dongxe=?, namsanxuat=?, odo=?, mausac=?, xuatxu=?, tinhtrang_phaply=?,
+    $pdo->prepare("UPDATE xe SET bienso=?, sokhung=?, somay=?, hangxe=?, dongxe=?, phien_ban=?, hop_so=?, nhien_lieu=?, so_doi_chu=?, namsanxuat=?, odo=?, mausac=?, xuatxu=?, tinhtrang_phaply=?,
         giamua_vao=?, giaban_dukien=?, mota=?, hinhanh=?, ngaynhap=? WHERE maxe=?")
-        ->execute([$bienso, $sokhung, $somay ?: null, $hangxe, $dongxe, $namsanxuat, $odo, $mausac ?: null, $xuatxu ?: null, $tinhtrang_phaply ?: null,
+        ->execute([$bienso, $sokhung, $somay ?: null, $hangxe, $dongxe, $phien_ban ?: null, $hop_so ?: null, $nhien_lieu ?: null, $so_doi_chu, $namsanxuat, $odo, $mausac ?: null, $xuatxu ?: null, $tinhtrang_phaply ?: null,
                    $giamua_vao, $giaban_dukien, $mota ?: null, $hinhanh ?: null, $ngaynhap ?: null, $maxe]);
     recalc_car_spa_cost($pdo, $maxe); // giá vốn = giá mua + chi phí spa đã hoàn tất
     $nvGia = get_current_employee_id($pdo);
@@ -87,9 +99,9 @@ try {
     }
     audit_log($pdo, 'SUA_XE', 'xe', $maxe, ['giamua_vao' => [(float)$old['giamua_vao'], $giamua_vao], 'giaban_dukien' => [$old['giaban_dukien'], $giaban_dukien]]);
   } else {
-    $pdo->prepare("INSERT INTO xe (bienso, sokhung, somay, hangxe, dongxe, namsanxuat, odo, mausac, xuatxu, tinhtrang_phaply, trangthai, giamua_vao, tongchiphi_spa, giavon, giaban_dukien, mota, hinhanh, ngaynhap)
-        VALUES (?,?,?,?,?,?,?,?,?,?, 'NEW', ?, 0, ?, ?,?,?,?)")
-        ->execute([$bienso, $sokhung, $somay ?: null, $hangxe, $dongxe, $namsanxuat, $odo, $mausac ?: null, $xuatxu ?: null, $tinhtrang_phaply ?: null,
+    $pdo->prepare("INSERT INTO xe (bienso, sokhung, somay, hangxe, dongxe, phien_ban, hop_so, nhien_lieu, so_doi_chu, namsanxuat, odo, mausac, xuatxu, tinhtrang_phaply, trangthai, giamua_vao, tongchiphi_spa, giavon, giaban_dukien, mota, hinhanh, ngaynhap)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'NEW', ?, 0, ?, ?,?,?,?)")
+        ->execute([$bienso, $sokhung, $somay ?: null, $hangxe, $dongxe, $phien_ban ?: null, $hop_so ?: null, $nhien_lieu ?: null, $so_doi_chu, $namsanxuat, $odo, $mausac ?: null, $xuatxu ?: null, $tinhtrang_phaply ?: null,
                    $giamua_vao, $giamua_vao, $giaban_dukien, $mota ?: null, $hinhanh ?: null, $ngaynhap ?: null]);
     $newId = (int)$pdo->lastInsertId();
     audit_log($pdo, 'TAO_XE', 'xe', $newId, ['bienso' => $bienso, 'giamua_vao' => $giamua_vao, 'nhap_truc_tiep' => true]);

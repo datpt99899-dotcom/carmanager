@@ -47,11 +47,20 @@ $sodMsg = $id > 0 ? spa_sod_violation($pdo, $spa, $nvNow) : null;
 $title = $id ? 'Chi tiết phiếu Spa' : 'Tạo phiếu Spa';
 require_once __DIR__ . '/../partials/header.php';
 ?>
-<div class="page-header">
-  <div><h1 class="page-title"><?= $id ? 'Chi tiết phiếu Spa '.(int)$id : 'Tạo phiếu Spa xe' ?></h1><p class="page-subtitle">Lập hạng mục làm đẹp, nhập chi phí thực tế và đồng bộ ngay vào giá vốn của xe.</p></div>
-  <a class="btn btn-outline-secondary" href="<?= url('spa/index.php') ?>">Quay lại</a>
+<div class="page-head">
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    <h1 class="page-title"><?= $id ? 'Phiếu Spa' : 'Tạo phiếu Spa mới' ?></h1>
+    <?php if ($id): ?><span class="doc-code"><?= e(doc_code('SPA', $id)) ?></span><?php endif; ?>
+    <?php if ($id): ?><span class="status-badge <?= e(['OPEN'=>'status-new','IN_PROGRESS'=>'status-spa','DONE'=>'status-ready','CANCEL'=>'status-cancel'][$spa['trangthai']] ?? 'status-new') ?>"><?= e($statusLabels[$spa['trangthai']] ?? $spa['trangthai']) ?></span><?php endif; ?>
+  </div>
+  <div class="d-flex gap-2">
+    <?php if ($id && !empty($spa['maxe']) && can('xe.xem')): ?>
+      <a class="btn btn-outline-primary" href="<?= url('cars/view.php?id=' . (int)$spa['maxe']) ?>"><i class="bi bi-car-front"></i>Xem xe</a>
+    <?php endif; ?>
+    <a class="btn btn-outline-secondary" href="<?= url('spa/index.php') ?>"><i class="bi bi-arrow-left"></i>Danh sách Spa</a>
+  </div>
 </div>
-<?php if ($locked): ?><div class="alert alert-secondary">Phiếu spa này đã <?= $spa['trangthai']==='DONE' ? 'hoàn tất' : 'hủy' ?> nên bị khóa để bảo toàn chi phí và giá vốn. Nếu cần điều chỉnh, hãy tạo phiếu mới và ghi chú rõ lý do.</div><?php endif; ?>
+<?php if ($locked): ?><div class="alert alert-secondary py-2 small">Phiếu đã <?= $spa['trangthai']==='DONE' ? 'nghiệm thu hoàn tất' : 'hủy' ?> nên được khóa để cố định giá vốn xe.</div><?php endif; ?>
 <form method="post" action="<?= url('spa/save.php') ?>"><?= csrf_field() ?><fieldset <?= $locked ? 'disabled' : '' ?>>
   <input type="hidden" name="maphieuspa" value="<?= (int)$spa['maphieuspa'] ?>">
   <div class="row g-4">
@@ -65,9 +74,15 @@ require_once __DIR__ . '/../partials/header.php';
           <div class="col-12"><label class="form-label">Tên gara mới (nếu chưa có)</label><input class="form-control" name="gara_tu_nhap" value="<?= e($spa['gara_tu_nhap'] ?? '') ?>" placeholder="VD: Gara Thành Công"></div>
           <div class="col-md-6"><label class="form-label">Ngày bắt đầu</label><input class="form-control" type="date" name="ngaybatdau" value="<?= e($spa['ngaybatdau']) ?>" required></div>
           <div class="col-md-6"><label class="form-label">Ngày kết thúc dự kiến</label><input class="form-control" type="date" name="ngayketthuc_dukien" value="<?= e($spa['ngayketthuc_dukien']) ?>"></div>
-          <div class="col-md-6"><label class="form-label">Chi phí dự kiến</label><input class="form-control" type="number" step="0.01" name="tongchiphi_dukien" value="<?= e($spa['tongchiphi_dukien']) ?>"></div>
+          <div class="col-md-6">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label mb-0">Chi phí dự kiến</label>
+              <?php if (!$locked): ?><button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size:.72rem" id="btnSyncSpaEst">= Tổng hạng mục</button><?php endif; ?>
+            </div>
+            <input class="form-control" type="text" name="tongchiphi_dukien" id="spaEstInput" data-money value="<?= e($spa['tongchiphi_dukien']) ?>" placeholder="VD: 5.000.000">
+          </div>
           <div class="col-md-6"><label class="form-label">Trạng thái</label><select class="form-select" name="trangthai"><?php foreach($statusLabels as $k=>$v): if (!in_array($k, $allowedStatus, true)) continue; ?><option value="<?= $k ?>" <?= $spa['trangthai']===$k?'selected':'' ?>><?= $v ?></option><?php endforeach; ?></select></div>
-          <div class="col-12"><label class="form-label">Ghi chú</label><textarea class="form-control" rows="5" name="ghichu"><?= e($spa['ghichu']) ?></textarea></div>
+          <div class="col-12"><label class="form-label">Ghi chú</label><textarea class="form-control" rows="2" name="ghichu"><?= e($spa['ghichu']) ?></textarea></div>
         </div>
       </div>
     </div>
@@ -81,7 +96,7 @@ require_once __DIR__ . '/../partials/header.php';
               <?php foreach($details as $d): ?>
               <tr>
                 <td><input class="form-control" name="hangmuc_congviec[]" value="<?= e($d['hangmuc_congviec']) ?>" required></td>
-                <td><input class="form-control spa-cost" type="number" step="0.01" min="0" name="chiphi_thucte[]" value="<?= e($d['chiphi_thucte']) ?>"></td>
+                <td><input class="form-control spa-cost" type="text" name="chiphi_thucte[]" data-money value="<?= e($d['chiphi_thucte']) ?>" placeholder="0"></td>
                 <td><input class="form-control" name="ghichu_ct[]" value="<?= e($d['ghichu']) ?>"></td>
                 <td><button class="btn btn-sm btn-outline-danger" type="button" onclick="this.closest('tr').remove(); recalcSpaTotal();"><i class="bi bi-trash3"></i></button></td>
               </tr>
@@ -89,14 +104,19 @@ require_once __DIR__ . '/../partials/header.php';
             </tbody>
           </table>
         </div>
-        <div class="receipt-amount-box mt-3" style="margin:0;">
-          <div class="invoice-total-label">Tổng chi phí thực tế</div>
-          <div class="invoice-total-value" id="spaTotalDisplay">0</div>
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top mt-2">
+          <span class="text-muted fw-semibold">Tổng chi phí thực tế:</span>
+          <b class="fs-5 text-primary" id="spaTotalDisplay">0</b>
         </div>
+        <?php if (!$locked): ?>
+        <div class="mt-3 d-flex gap-2 justify-content-end">
+          <a class="btn btn-outline-secondary" href="<?= url('spa/index.php') ?>">Hủy</a>
+          <button class="btn btn-primary"><i class="bi bi-floppy"></i>Lưu phiếu Spa</button>
+        </div>
+        <?php endif; ?>
       </div>
     </div>
   </div>
-  <div class="mt-4 d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-floppy me-2"></i>Lưu phiếu Spa</button><a class="btn btn-outline-secondary" href="<?= url('spa/index.php') ?>">Hủy</a></div>
 </fieldset></form>
 
 <?php if ($id > 0): $dt = $spa['duyet_trangthai'] ?? 'KHONG_CAN'; ?>
@@ -145,26 +165,38 @@ function formatMoneyText(value){
   const amount = Math.round(Number(value) || 0);
   const sign = amount < 0 ? '-' : '';
   const abs = Math.abs(amount);
-  const ty = Math.floor(abs / 1000000000);
-  const trieu = Math.floor((abs % 1000000000) / 1000000);
-  const nghin = Math.floor((abs % 1000000) / 1000);
   if (abs === 0) return '0';
-  if (ty > 0) return sign + ty + ' tỉ' + (trieu > 0 ? ' ' + trieu + ' triệu' : '');
-  if (trieu > 0) return sign + trieu + ' triệu';
-  if (nghin > 0) return sign + nghin + ' nghìn';
-  return sign + new Intl.NumberFormat('vi-VN').format(abs);
+  if (abs >= 1000 && abs % 1000 === 0) {
+    const ty = Math.floor(abs / 1000000000);
+    const trieu = Math.floor((abs % 1000000000) / 1000000);
+    const nghin = Math.floor((abs % 1000000) / 1000);
+    const parts = [];
+    if (ty > 0) parts.push(ty + ' tỷ');
+    if (trieu > 0) parts.push(trieu + ' triệu');
+    if (nghin > 0) parts.push(nghin + ' nghìn');
+    return sign + parts.join(' ');
+  }
+  return sign + new Intl.NumberFormat('vi-VN').format(abs) + ' đ';
 }
 function recalcSpaTotal(){
   let total = 0;
-  document.querySelectorAll('.spa-cost').forEach(i => total += parseFloat(i.value || 0) || 0);
+  const p = window.tdcParseMoney || (x => parseFloat(x.value || 0) || 0);
+  document.querySelectorAll('.spa-cost').forEach(i => total += p(i));
   document.getElementById('spaTotalDisplay').textContent = formatMoneyText(total);
 }
 document.addEventListener('input', function(e){ if (e.target.classList.contains('spa-cost')) recalcSpaTotal(); });
 document.getElementById('addSpaRow').addEventListener('click', function(){
   const tr = document.createElement('tr');
-  tr.innerHTML = `<td><input class="form-control" name="hangmuc_congviec[]" required></td><td><input class="form-control spa-cost" type="number" step="0.01" min="0" name="chiphi_thucte[]" value="0"></td><td><input class="form-control" name="ghichu_ct[]"></td><td><button class="btn btn-sm btn-outline-danger" type="button" onclick="this.closest('tr').remove(); recalcSpaTotal();"><i class="bi bi-trash3"></i></button></td>`;
+  tr.innerHTML = `<td><input class="form-control" name="hangmuc_congviec[]" required></td><td><input class="form-control spa-cost" type="text" name="chiphi_thucte[]" data-money value="0" placeholder="0"></td><td><input class="form-control" name="ghichu_ct[]"></td><td><button class="btn btn-sm btn-outline-danger" type="button" onclick="this.closest('tr').remove(); recalcSpaTotal();"><i class="bi bi-trash3"></i></button></td>`;
   document.querySelector('#spaDetailTable tbody').appendChild(tr);
   recalcSpaTotal();
+});
+document.getElementById('btnSyncSpaEst')?.addEventListener('click', function(){
+  let total = 0;
+  const p = window.tdcParseMoney || (x => parseFloat(x.value || 0) || 0);
+  document.querySelectorAll('.spa-cost').forEach(i => total += p(i));
+  const est = document.getElementById('spaEstInput');
+  if (est) { est.value = total; if (window.tdcFormatMoneyInput) window.tdcFormatMoneyInput(est); }
 });
 recalcSpaTotal();
 </script>

@@ -68,7 +68,7 @@ rem ---------- 4. Chay web ----------
 echo.
 echo [4/4] Dang chay tai http://127.0.0.1:%PORT%/   (dong cua so nay hoac nhan Ctrl+C de dung web)
 start "" "http://127.0.0.1:%PORT%/"
-"%PHP%" -S 127.0.0.1:%PORT% -t "%CD%"
+"%PHP%" -S 127.0.0.1:%PORT% -t "%CD%" "%CD%\router.php"
 goto :eof
 
 :checkphp

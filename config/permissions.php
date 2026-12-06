@@ -53,9 +53,10 @@ return [
     'dao.dexuat'     => ['giamdoc', 'quanly'],                             // đề xuất đảo đơn bán
     'dao.duyet'      => ['giamdoc'],                                       // chủ showroom duyệt (khác người đề xuất)
     'bc.xuat'        => ['giamdoc', 'quanly', 'ketoan'],                   // xuất dữ liệu ra CSV
-    // Chính sách
+    // Chính sách & danh mục
     'chinhsach.xem'  => ['giamdoc', 'quanly', 'ketoan', 'admin'],
     'chinhsach.sua'  => ['giamdoc', 'admin'],
+    'danhmuc.sua'    => ['giamdoc', 'quanly', 'admin'],
     // Báo cáo & quản trị
     'bc.xem'       => ['giamdoc', 'quanly', 'ketoan', 'admin'],
     'user.quanly'  => ['admin'],

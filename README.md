@@ -5,10 +5,10 @@
 ![PHP](https://img.shields.io/badge/PHP-8.0%2B-777bb4?logo=php&logoColor=white)
 ![MariaDB](https://img.shields.io/badge/MariaDB%2FMySQL-InnoDB-003545?logo=mariadb&logoColor=white)
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-7952b3?logo=bootstrap&logoColor=white)
-![Tests](https://img.shields.io/badge/e2e%20checks-388-brightgreen)
+![Tests](https://img.shields.io/badge/tests-388%20e2e%20%2B%2039%20unit-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-> **English summary** — A used-car dealership ERP in plain PHP/MariaDB (no framework): purchasing with immutable cost estimates and approval limits, inventory with aging, vehicle documents, reconditioning (approval + acceptance by a third person), pricing with floor price and history, financed sales, receivables/payables, an **append-only ledger** (DB triggers), sale reversals with correct refund routing, role-based access (7 roles, 48 permissions) and audit log. Verified by **388 HTTP end-to-end checks** plus a **105-step vehicle lifecycle scenario**. Vietnamese UI, dark/light theme, one-command launcher for Windows.
+> **English summary** — A used-car dealership ERP in plain PHP/MariaDB (no framework): purchasing with immutable cost estimates and approval limits, inventory with aging & expiring-doc alerts, multi-image car albums & Zalo/FB share templates, vehicle catalog & specs, lightweight CRM (appointments, matching cars, inline walk-in deposit), post-sale title transfer tracking, reconditioning (approval + acceptance by a third person), pricing with floor price and history, financed sales, receivables/payables, an **append-only ledger** (DB triggers), sale reversals with correct refund routing, role-based access (7 roles, 49 permissions), SHA-256 backup/restore, and audit log. Verified by **388 HTTP end-to-end checks**, **39 financial unit tests**, plus a **105-step vehicle lifecycle scenario**. Vietnamese UI, dark/light theme, one-click LAN & free HTTPS tunnel launcher for Windows.
 
 <p align="center">
   <img src="docs/screenshots/02-tong-quan.png" alt="Tổng quan" width="92%">
@@ -34,17 +34,17 @@
 
 | Phân hệ | Nổi bật |
 |---|---|
-| **Tổng quan** | KPI theo quyền (xe tồn, doanh số tháng, tiền cọc, phải thu/phải trả, xe tồn lâu), biểu đồ doanh số 6 tháng, danh sách việc cần xử lý |
-| **Kho xe & Tồn kho** | Máy trạng thái tập trung; tuổi tồn theo ngày, nhóm 0–30 / 31–60 / 61–90 / >90 ngày, cảnh báo tồn lâu, xuất CSV (có nhật ký) |
-| **Thu mua** | Kiểm định, dự toán **bất biến** (giá mua tối đa, ROI), duyệt theo hạn mức, chi cọc, mua chịu |
-| **Giấy tờ & Định giá** | Số giấy tờ lưu đã che bớt, xác minh bởi người khác, chặn lên bán khi thiếu; giá niêm yết / giá sàn / lịch sử giá |
-| **Spa & sửa chữa** | Duyệt dự toán vượt hạn mức, nghiệm thu bởi người thứ ba, trả ngay hoặc **ghi nợ gara** |
-| **Bán hàng** | Đặt cọc / hủy cọc, bán tiền mặt hoặc **trả góp ngân hàng**, hóa đơn, bàn giao, chốt giá vốn, chặn bán dưới giá sàn |
+| **Tổng quan** | KPI theo quyền (tối đa 4 thẻ gọn 1 hàng), biểu đồ doanh số 6 tháng, việc cần xử lý & nút thao tác nhanh tách riêng cho từng vai trò |
+| **Kho xe & Tồn kho** | Album nhiều ảnh theo nhóm, copy tin đăng Zalo/FB 1 chạm, danh mục hãng/dòng + thông số xe cũ mở rộng; tuổi tồn, cảnh báo giấy tờ sắp hết hạn 30 ngày, phân trang, xuất CSV |
+| **Thu mua** | Kiểm định có sẵn checklist chuẩn xe cũ, dự toán **bất biến** tính nhẩm trực tiếp trần mua & ROI, duyệt theo hạn mức, chi cọc, mua chịu |
+| **Giấy tờ & Định giá** | Số giấy tờ lưu đã che bớt, xác minh bởi người khác, mở bán ngay khi đủ hồ sơ; giá niêm yết / giá sàn / lịch sử giá |
+| **Spa & sửa chữa** | Duyệt dự toán vượt hạn mức, nghiệm thu bởi người thứ ba, trả ngay hoặc **ghi nợ gara**, nhập tiền tự tách dấu chấm + đọc chữ |
+| **Bán hàng & Sang tên** | Đặt cọc nhanh (tạo khách mới ngay trong cửa sổ cọc), hủy cọc, bán tiền mặt hoặc **trả góp ngân hàng**, hóa đơn, bàn giao, theo dõi rút hồ sơ & sang tên sau bán |
 | **Đảo đơn bán** | Đề xuất ≠ duyệt; **hoàn đúng bên** (khách / ngân hàng); xe về kho; giá vốn gốc giữ nguyên |
-| **Tài chính** | Công nợ phải thu/phải trả nhiều đợt, chi phí bán hàng (lập ≠ xác nhận), **sổ giao dịch chỉ thêm**, bút toán đảo |
-| **Khách hàng** | Hồ sơ, lịch sử giao dịch, xe đã mua, công nợ |
-| **Báo cáo** | Doanh thu, giá vốn, chi phí, lãi/lỗ theo tháng; đối chiếu từng phiếu bán |
-| **Quản trị** | Người dùng & vai trò, chính sách có hiệu lực theo ngày, nhật ký hoạt động, giao diện sáng/tối |
+| **Tài chính** | Công nợ phải thu/phải trả nhiều đợt, chi phí bán hàng (lập ≠ xác nhận), **sổ thu chi chỉ thêm** (tìm kiếm, phân trang, xuất CSV), bút toán đảo |
+| **Khách hàng (CRM)** | Hồ sơ, phân công Sales phụ trách, lịch hẹn xem xe/lái thử sắp tới, gợi ý xe đang bán khớp ngân sách & hãng quan tâm, lịch sử giao dịch |
+| **Báo cáo** | Doanh thu, giá vốn, chi phí, lãi/lỗ theo tháng; định dạng tiền đồng bộ `tỷ / triệu / nghìn` |
+| **Quản trị & Sao lưu** | Người dùng & vai trò, danh mục hãng/dòng xe, chính sách có hiệu lực theo ngày, nhật ký phân trang, sao lưu trọn gói có `SHA-256` và khôi phục an toàn |
 
 Các phân hệ **liên kết hai chiều**: từ xe bấm sang nguồn thu mua, phiếu spa, giao dịch; từ công nợ/sổ giao dịch bấm về chứng từ gốc; từ khách hàng sang lịch sử bán…
 
@@ -74,7 +74,11 @@ Mỗi bước nhạy cảm (duyệt mua, duyệt dự toán spa, nghiệm thu, x
 <td><img src="docs/screenshots/15-chinh-sach.png" alt="Chính sách"><br><sub>Chính sách có hiệu lực theo ngày</sub></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/18-giao-dien-sang.png" alt="Giao diện sáng"><br><sub>Chế độ sáng</sub></td>
+<td><img src="docs/screenshots/14-ho-so-khach-hang.png" alt="Khách hàng & Lịch hẹn CRM"><br><sub>Khách hàng &amp; lịch hẹn xem xe sắp tới (CRM)</sub></td>
+<td><img src="docs/screenshots/19-sang-ten-ho-so.png" alt="Rút hồ sơ & Sang tên"><br><sub>Theo dõi tiến độ rút hồ sơ gốc &amp; sang tên sau bán</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/20-danh-muc-xe.png" alt="Danh mục Hãng & Dòng xe"><br><sub>Danh mục Hãng &amp; Dòng xe chuẩn hóa</sub></td>
 <td align="center"><img src="docs/screenshots/17-di-dong.png" alt="Di động" width="45%"><br><sub>Giao diện điện thoại</sub></td>
 </tr>
 </table>
@@ -89,12 +93,13 @@ Mỗi bước nhạy cảm (duyệt mua, duyệt dự toán spa, nghiệm thu, x
 
 ```
 cars/ purchases/ spa/ transactions/ finance/ customers/ reports/ inventory/ admin/   # trang + bộ xử lý theo phân hệ
-config/      # lõi nghiệp vụ: auth, permissions (RBAC), finance, purchase, dot4, reversal, labels
+config/      # lõi nghiệp vụ: auth, permissions (RBAC), finance, purchase, dot4, reversal, showroom_plus, dashboard, views_data, labels
 partials/    # khung giao diện dùng chung
-database/    # migration 001–010 (chạy lặp lại an toàn) + schema
-tools/       # migrate, install, kiemtra_du_lieu, script Windows
-tests/       # e2e.php (388 kiểm tra) + vong_doi_xe.py (kịch bản vòng đời 105 bước)
-docs/        # tài liệu Word, sơ đồ, ảnh chụp
+database/    # migration 001–011 (chạy lặp lại an toàn) + schema
+tools/       # migrate, install, setup_db_user, backup, restore, kiemtra_du_lieu, script Windows
+tests/       # unit_finance.php (39 unit test) + e2e.php (388 kiểm tra) + vong_doi_xe.py (105 bước)
+docs/        # hướng dẫn Windows, triển khai miễn phí, sao lưu & khôi phục, sơ đồ, ảnh chụp
+router.php   # bộ định tuyến chặn truy cập thư mục/tệp nhạy cảm khi chạy bằng php -S
 ```
 
 ## Cài đặt và chạy
@@ -105,9 +110,17 @@ docs/        # tài liệu Word, sơ đồ, ảnh chụp
    - tìm **XAMPP** ở bất kỳ ổ đĩa nào để dùng PHP và MySQL sẵn có (giữ nguyên dữ liệu); nếu không có thì tự tải PHP và MariaDB portable;
    - tạo/cập nhật cơ sở dữ liệu, tạo tài khoản `admin` (**mật khẩu tạm in một lần**, bắt buộc đổi khi đăng nhập);
    - mở `http://127.0.0.1:8000/`.
-3. Lệnh phụ: `chay.bat 8080` (đổi cổng) · `dung.bat` (tắt CSDL) · `kiemtra.bat` / `kiemtra.bat --fix` (kiểm tra/tự sửa dữ liệu).
+3. Lệnh tiện ích Windows:
+   - `chay.bat` / `chay.bat 8080` — chạy cục bộ trên 1 máy (`127.0.0.1`).
+   - `chay_showroom.bat` — mở cho toàn bộ điện thoại/laptop trong **Wi-Fi nội bộ showroom**.
+   - `mo_online_mienphi.bat` — mở đường hầm **HTTPS miễn phí** (Cloudflare Tunnel) để truy cập từ ngoài đường qua 4G.
+   - `saoluu.bat` / `khoiphuc.bat` — sao lưu trọn gói CSDL + ảnh xe (kèm mã `SHA-256`, giữ 14 bản) và khôi phục an toàn.
+   - `kiemtra.bat` / `kiemtra.bat --fix` — kiểm tra/tự sửa toàn vẹn dữ liệu · `dung.bat` — tắt CSDL.
 
-Chi tiết và xử lý lỗi: [docs/HUONG_DAN_CHAY_WINDOWS.md](docs/HUONG_DAN_CHAY_WINDOWS.md).
+Tài liệu chi tiết:
+- Cài đặt Windows & xử lý lỗi: [docs/HUONG_DAN_CHAY_WINDOWS.md](docs/HUONG_DAN_CHAY_WINDOWS.md)
+- Triển khai dùng thật miễn phí (LAN + HTTPS + Apache): [docs/TRIEN_KHAI_MIEN_PHI.md](docs/TRIEN_KHAI_MIEN_PHI.md)
+- Sao lưu tự động & khôi phục dữ liệu: [docs/SAO_LUU_KHOI_PHUC.md](docs/SAO_LUU_KHOI_PHUC.md)
 
 ### Linux / macOS
 ```bash
@@ -147,6 +160,7 @@ Sau `install.php` chỉ có tài khoản `admin`; hãy tạo các tài khoản k
 ## Kiểm thử
 
 ```bash
+php tests/unit_finance.php                          # 39 unit test tài chính & tiện ích (không cần DB)
 php tests/e2e.php                                   # 388 kiểm tra (cần MariaDB/MySQL; tự tạo và xóa CSDL thử nghiệm)
 python3 tests/vong_doi_xe.py http://127.0.0.1:8099  # kịch bản vòng đời một xe (105 bước) — xem hướng dẫn đầu file
 ```
@@ -160,16 +174,15 @@ python3 tests/vong_doi_xe.py http://127.0.0.1:8099  # kịch bản vòng đời 
 <p align="center"><img src="docs/diagrams/erd-xe.png" alt="ERD xe" width="48%"> &nbsp; <img src="docs/diagrams/erd-tai-chinh.png" alt="ERD tài chính" width="48%"></p>
 
 ## Bảo mật
-Khóa tài khoản sau 5 lần sai · cookie `HttpOnly` + `SameSite` · mã CSRF cho mọi thao tác ghi · câu lệnh chuẩn bị (chống SQL injection) · escape đầu ra (chống XSS) · kiểm tra MIME thật khi tải ảnh · kiểm tra quyền ở từng trang xử lý · số giấy tờ xe chỉ lưu 4 ký tự cuối · xuất CSV chống chèn công thức. Chi tiết: mục 7 trong [tài liệu dự án](docs/Thu-Do-Car-Tai-lieu-du-an.docx).
+Khóa tài khoản sau 5 lần sai & chặn IP sau 20 lần sai/15 phút · cookie `HttpOnly` + `SameSite` · mã CSRF cho mọi thao tác ghi · câu lệnh chuẩn bị (chống SQL injection) · escape đầu ra (chống XSS) · kiểm tra MIME thật + `getimagesize` khi tải ảnh và chặn path traversal khi xóa · kiểm tra quyền ở từng trang xử lý · tài khoản CSDL riêng ít đặc quyền (`tools/setup_db_user.php` → `car_app` trong `config/local.php`) · tắt hiển thị lỗi PHP trên trình duyệt (`runtime/php_error.log`) · header `CSP`, `HSTS`, `X-Frame-Options`, `Permissions-Policy` · `router.php` + `.htaccess` chặn truy cập trực tiếp thư mục nhạy cảm · số giấy tờ xe chỉ lưu 4 ký tự cuối · xuất CSV chống chèn công thức. Chi tiết: mục 7 trong [tài liệu dự án](docs/Thu-Do-Car-Tai-lieu-du-an.docx).
 
 ## Hạn chế và hướng phát triển
-- Chưa có CRM đầy đủ; hãng/dòng xe là chữ tự do (chưa có bảng danh mục).
 - Đổi giá do Quản lý/Giám đốc thực hiện trực tiếp (có lý do + lịch sử), chưa có luồng đề xuất–duyệt riêng.
 - Hoàn tiền khi đảo đơn ghi nhận ngay lúc duyệt, chưa có bước kế toán xác nhận chuyển tiền; chưa phân bổ một khoản thanh toán cho nhiều công nợ.
-- Một showroom/một cơ sở dữ liệu; chưa đóng gói Docker; chưa có thông báo email/SMS.
-- Các script Windows được kiểm tra thủ công (bộ test tự động chạy trên Linux).
+- Một showroom/một cơ sở dữ liệu; chưa đóng gói Docker; chưa có gửi thông báo qua email/Zalo OA tự động.
+- Các script Windows được kiểm tra thủ công (bộ test tự động chạy trên Linux CI).
 
-**Hướng phát triển:** danh mục xe, CRM, đối soát ngân hàng, xuất Excel/PDF, Docker, thông báo, dự báo thời gian bán/giá hợp lý từ dữ liệu lịch sử.
+**Hướng phát triển:** máy tính trả góp ngân hàng cho Sales, in tờ thông số đặt kính lái kèm QR, báo cáo KPI theo từng Sales, đối soát ngân hàng, xuất Excel/PDF, Docker.
 
 ## Về quá trình phát triển
 Một phần mã nguồn và tài liệu được tạo với sự hỗ trợ của công cụ AI (Claude, Anthropic); toàn bộ được rà soát và kiểm thử bằng bộ test tự động đi kèm.

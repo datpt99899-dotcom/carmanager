@@ -9,6 +9,10 @@ const PAY_METHODS = ['cash', 'bank', 'loan'];
 $back = 'transactions/index.php';
 $manhanvien = get_current_employee_id($pdo);
 $makhachhang = (int)($_POST['makhachhang'] ?? 0);
+$khachMoi = (int)($_POST['khach_moi'] ?? 0) === 1;
+$tenKhachMoi = trim((string)($_POST['khach_hoten'] ?? ''));
+$sdtKhachMoi = preg_replace('/\s+/', '', trim((string)($_POST['khach_sdt'] ?? '')));
+$diachiKhachMoi = trim((string)($_POST['khach_diachi'] ?? ''));
 $maxe = (int)($_POST['maxe'] ?? 0);
 $giaban_chot = parse_money_input($_POST['giaban_chot'] ?? '');   // null = lấy giá bán dự kiến của xe
 $tiencoc_ban = parse_money_input($_POST['tiencoc_ban'] ?? '');
@@ -17,14 +21,33 @@ $hinhthucCoc = (string)($_POST['hinhthuc_coc'] ?? 'cash');     // hình thức N
 
 try {
   if ($manhanvien <= 0) throw new RuntimeException('Tài khoản của bạn chưa có hồ sơ nhân viên nên không thể lập phiếu.');
-  if ($makhachhang <= 0 || $maxe <= 0) throw new RuntimeException('Vui lòng chọn khách hàng và xe.');
+  if ($maxe <= 0) throw new RuntimeException('Vui lòng chọn xe cần nhận cọc.');
+  if (!$khachMoi && $makhachhang <= 0) throw new RuntimeException('Vui lòng chọn khách hàng hoặc bấm "+ Khách mới nhanh".');
+  if ($khachMoi) {
+    if ($tenKhachMoi === '' || !preg_match('/^0\d{8,10}$/', $sdtKhachMoi)) {
+      throw new RuntimeException('Khách mới cần nhập đủ Họ tên và Số điện thoại hợp lệ (9–11 chữ số, bắt đầu bằng 0).');
+    }
+  }
   if (!in_array($hinhthuc, PAY_METHODS, true)) throw new RuntimeException('Hình thức thanh toán không hợp lệ.');
   if (!in_array($hinhthucCoc, ['cash', 'bank'], true)) throw new RuntimeException('Tiền cọc chỉ nhận bằng tiền mặt hoặc chuyển khoản (không thể "Trả góp").');
   if ($tiencoc_ban === null || $tiencoc_ban <= 0) throw new RuntimeException('Tiền cọc phải lớn hơn 0.');
 
   $pdo->beginTransaction();
-  $st = $pdo->prepare('SELECT 1 FROM khachhang WHERE makhachhang = ?'); $st->execute([$makhachhang]);
-  if (!$st->fetchColumn()) throw new RuntimeException('Khách hàng không tồn tại.');
+  if ($khachMoi) {
+    $chkKh = $pdo->prepare('SELECT makhachhang FROM khachhang WHERE sodienthoai = ? LIMIT 1');
+    $chkKh->execute([$sdtKhachMoi]);
+    $foundKh = (int)($chkKh->fetchColumn() ?: 0);
+    if ($foundKh > 0) {
+      $makhachhang = $foundKh;
+    } else {
+      $insKh = $pdo->prepare('INSERT INTO khachhang (hoten, sodienthoai, diachi, nguonkhach, nhanvien_phutrach) VALUES (?, ?, ?, ?, ?)');
+      $insKh->execute([$tenKhachMoi, $sdtKhachMoi, $diachiKhachMoi !== '' ? $diachiKhachMoi : null, 'Khách đặt cọc tại showroom', $manhanvien]);
+      $makhachhang = (int)$pdo->lastInsertId();
+    }
+  } else {
+    $st = $pdo->prepare('SELECT 1 FROM khachhang WHERE makhachhang = ?'); $st->execute([$makhachhang]);
+    if (!$st->fetchColumn()) throw new RuntimeException('Khách hàng không tồn tại.');
+  }
 
   $st = $pdo->prepare('SELECT trangthai, giaban_dukien, bienso FROM xe WHERE maxe = ? FOR UPDATE'); $st->execute([$maxe]);
   $car = $st->fetch();

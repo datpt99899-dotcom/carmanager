@@ -204,3 +204,25 @@ Kịch bản `tests/vong_doi_xe.py` (98 kiểm tra) đi qua giao diện web bằ
 - Thông tin liên hệ showroom (địa chỉ, hotline, email) tách ra `config/showroom.php` (giá trị mẫu) và `config/showroom.local.php` (cục bộ, không đưa lên git); hóa đơn, thanh bên, chân trang đều đọc từ đây.
 - Bổ sung `README.md`, `LICENSE` (MIT), workflow CI mẫu, tài liệu Word và sơ đồ trong `docs/`.
 - Bỏ các ảnh minh họa không dùng khỏi `assets/img/`; ảnh xe tải lên (`uploads/cars/`) không đưa lên git.
+
+---
+
+## Đợt 5 — Nâng cấp Showroom thực chiến, UX theo vai trò, Bảo mật & Sao lưu triển khai
+**Migration mới: `011_nang_cap_showroom.php` (`chay.bat` / `chay_showroom.bat` tự chạy).**
+
+### 1. Tính năng showroom mở rộng (`config/showroom_plus.php`)
+- **Album nhiều ảnh xe & mẫu tin đăng Zalo/Facebook:** tải nhiều ảnh theo nhóm (Ngoại thất, Nội thất, Khoang máy, Giấy tờ), chọn ảnh đại diện, copy bài đăng chuẩn showroom 1 chạm; tự hiện ảnh placeholder SVG khi thiếu tệp ảnh.
+- **Danh mục Hãng / Dòng xe (`admin/catalog.php`) & thông số xe cũ mở rộng:** thêm phiên bản, hộp số, nhiên liệu, xuất xứ, số đời chủ.
+- **CRM khách hàng:** phân công Sales phụ trách, theo dõi lịch hẹn xem xe/lái thử (hiển thị ngay đầu trang Khách hàng kèm nút `Đã gặp` / `Nhận cọc`), gợi ý xe đang bán khớp ngân sách & hãng quan tâm, tạo nhanh khách vãng lai ngay trong cửa sổ Nhận đặt cọc.
+- **Cảnh báo giấy tờ & Hậu mãi sang tên (`transactions/transfer.php`):** cảnh báo đăng kiểm/bảo hiểm sắp hết hạn hoặc quá hạn trong 30 ngày; theo dõi tiến độ rút hồ sơ gốc → nộp thuế → bấm biển → bàn giao giấy tờ.
+
+### 2. Giao diện & Trải nghiệm theo từng vai trò
+- **Giao diện gọn cho màn hình laptop (`style.css?v=9`):** thanh bên tối tương phản rõ, nội dung sáng phẳng, bỏ vệt loang màu và các dữ liệu lặp 2 lần; định dạng tiền đồng bộ toàn hệ thống theo `tỷ / triệu / nghìn` cả PHP và JS (`assets/ui.js`).
+- **Tối ưu cho từng nhân sự (7 vai trò):** chuông thông báo, nút thao tác nhanh trên Tổng quan và ô tìm kiếm trên thanh trên cùng tự thích ứng theo quyền (Kế toán tìm Khách hàng và xem bảng Dòng tiền tháng thay vì bị chặn ở Kho xe); checklist kiểm định điền sẵn 4 nhóm chuẩn; tính nhẩm trực tiếp trần mua & ROI trên form dự toán; nút `Đưa lên bán ngay` khi đủ giấy tờ; nút `Chốt bán` / `Đổi giá` ngay trên Kho xe và Tồn kho.
+- **Phân trang & tìm kiếm nhanh:** bổ sung phân trang chuẩn (`paginate_info`, `render_pagination`) cho 7 danh sách chính (Kho xe, Khách hàng, Giao dịch bán, Thu mua, Chi phí bán, Sổ thu chi, Nhật ký); thêm tìm kiếm nhanh ở Giao dịch bán & Sổ thu chi; xuất CSV Sổ thu chi; đồng bộ ô tiền `data-money` ở phiếu Spa.
+
+### 3. Bảo mật, Kiến trúc, Kiểm thử & Triển khai miễn phí
+- **Bảo mật:** tài khoản CSDL riêng ít đặc quyền `car_app` (`tools/setup_db_user.php` → `config/local.php`), bắt buộc đổi mật khẩu mạnh lần đăng nhập tới, chặn dò mật khẩu theo IP (20 lần sai/15 phút), tắt hiển thị lỗi PHP trên trình duyệt (`runtime/php_error.log`), thêm `CSP`/`HSTS`/`Permissions-Policy`, tạo `router.php` chặn truy cập trực tiếp thư mục nhạy cảm khi chạy bằng `php -S`.
+- **Sao lưu & Khôi phục:** `tools/backup.php` + `saoluu.bat` (sao lưu trọn gói CSDL + trigger + ảnh xe kèm mã kiểm tra `SHA-256`, tự giữ 14 bản) và `tools/restore.php` + `khoiphuc.bat` (kiểm tra `SHA-256` và tạo snapshot an toàn trước khi ghi đè). Hướng dẫn tại `docs/SAO_LUU_KHOI_PHUC.md`.
+- **Triển khai miễn phí 1 chạm:** `chay_showroom.bat` (mở toàn mạng Wi-Fi showroom), `mo_online_mienphi.bat` (Cloudflare Tunnel HTTPS miễn phí) và hướng dẫn `docs/TRIEN_KHAI_MIEN_PHI.md`; khắc phục `tools/windows_db.ps1` chờ MySQL XAMPP sẵn sàng hẳn trước khi báo lỗi.
+- **Bảo trì & Kiểm thử:** tách lớp truy vấn/tính toán khỏi các trang lớn vào `config/dashboard.php` và `config/views_data.php`; thêm bộ 39 unit test tài chính (`tests/unit_finance.php`) chạy tự động trong GitHub Actions CI.

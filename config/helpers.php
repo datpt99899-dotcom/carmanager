@@ -2,6 +2,18 @@
 // Helpers dùng chung cho toàn bộ project.
 // Mục tiêu: Tự nhận diện đúng BASE_URL dù bạn đặt project ở /car/ hay /car_showroom/car/ ...
 
+// Tắt hiển thị lỗi PHP lên trình duyệt (ghi vào file log riêng) trừ khi bật APP_DEBUG=1.
+if (PHP_SAPI !== 'cli' && getenv('APP_DEBUG') !== '1') {
+    ini_set('display_errors', '0');
+    ini_set('display_startup_errors', '0');
+    ini_set('log_errors', '1');
+    $__logDir = dirname(__DIR__) . '/runtime';
+    if (is_dir($__logDir) && is_writable($__logDir)) {
+        ini_set('error_log', $__logDir . '/php_error.log');
+    }
+    unset($__logDir);
+}
+
 if (!defined('BASE_URL')) {
     $projectRoot = realpath(dirname(__DIR__));
     $docRoot = isset($_SERVER['DOCUMENT_ROOT']) ? realpath($_SERVER['DOCUMENT_ROOT']) : false;
@@ -53,8 +65,7 @@ function flash_get(string $key): ?string {
 }
 
 /**
- * Hiển thị tiền VND CHÍNH XÁC. Chỉ rút gọn ("25 triệu") khi con số tròn đúng; nếu không thì in đầy đủ.
- * (Bản cũ cắt phần dư: 25.500.000 hiện "25 triệu" => báo cáo giá vốn/lợi nhuận sai tới 999.999 đ mỗi số.)
+ * Hiển thị tiền VND đồng bộ theo đơn vị tỷ / triệu / nghìn (chính xác tuyệt đối khi chẵn nghìn; số lẻ đồng in đầy đủ).
  */
 function money($amount): string {
     $amount = round((float)($amount ?? 0), 2);
@@ -63,14 +74,15 @@ function money($amount): string {
     $abs = abs($amount);
     $isInt = abs($abs - round($abs)) < 0.005;
     $value = (int)round($abs);
-    if ($isInt && $value >= 1000000 && $value % 1000000 === 0) {
+    if ($isInt && $value >= 1000 && $value % 1000 === 0) {
         $ty = intdiv($value, 1000000000);
         $trieu = intdiv($value % 1000000000, 1000000);
-        if ($ty > 0) return $sign . $ty . ' tỉ' . ($trieu > 0 ? ' ' . $trieu . ' triệu' : '');
-        return $sign . $trieu . ' triệu';
-    }
-    if ($isInt && $value >= 1000 && $value < 1000000 && $value % 1000 === 0) {
-        return $sign . intdiv($value, 1000) . ' nghìn';
+        $nghin = intdiv($value % 1000000, 1000);
+        $parts = [];
+        if ($ty > 0) $parts[] = $ty . ' tỷ';
+        if ($trieu > 0) $parts[] = $trieu . ' triệu';
+        if ($nghin > 0) $parts[] = $nghin . ' nghìn';
+        return $sign . implode(' ', $parts);
     }
     return $sign . number_format($abs, $isInt ? 0 : 2, ',', '.') . ' đ';
 }
@@ -78,6 +90,18 @@ function money($amount): string {
 function current_user(): ?array {
     secure_session_start();
     return $_SESSION['user'] ?? null;
+}
+
+function current_display_name(): string {
+    $u = current_user();
+    if (!$u) return '';
+    return trim((string)($u['full_name'] ?? '')) ?: (string)($u['username'] ?? '');
+}
+
+/** Định dạng mã chứng từ thân thiện (VD: PB-003, PN-001, SPA-002). Trả về rỗng nếu id <= 0 (tránh hiện #0). */
+function doc_code(string $prefix, $id): string {
+    $n = (int)$id;
+    return $n > 0 ? ($prefix . '-' . str_pad((string)$n, 3, '0', STR_PAD_LEFT)) : '';
 }
 
 function current_role(): string {
@@ -208,16 +232,40 @@ function fallback_car_images(): array {
     ];
 }
 
+function car_placeholder_svg(string $label = 'Chưa có ảnh xe'): string {
+    $safe = htmlspecialchars($label, ENT_QUOTES, 'UTF-8');
+    $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">'
+         . '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e2e8f0"/><stop offset="100%" stop-color="#cbd5e1"/></linearGradient></defs>'
+         . '<rect width="640" height="360" fill="url(#g)"/>'
+         . '<g fill="none" stroke="#64748b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".65">'
+         . '<path d="M150 220 L185 150 Q198 130 225 130 L405 130 Q435 130 452 152 L490 205 L515 215 Q525 220 525 235 L525 250 L135 250 L135 232 Q135 222 150 220 Z" fill="#94a3b8" fill-opacity=".25"/>'
+         . '<circle cx="215" cy="252" r="28" fill="#e2e8f0"/><circle cx="445" cy="252" r="28" fill="#e2e8f0"/>'
+         . '</g>'
+         . '<text x="320" y="318" text-anchor="middle" font-family="Inter,Segoe UI,sans-serif" font-size="20" font-weight="600" fill="#475569">' . $safe . '</text>'
+         . '</svg>';
+    return 'data:image/svg+xml;charset=UTF-8,' . rawurlencode($svg);
+}
+
 function get_car_image(array $car, int $index = 0): string {
     $direct = resolve_image_path($car['hinhanh'] ?? '');
     if ($direct !== '') return $direct;
     $pool = fallback_car_images();
     $haystack = mb_strtolower(trim(($car['hangxe'] ?? '') . ' ' . ($car['dongxe'] ?? '')));
+    $pick = null;
     foreach (['vinfast','kia','suzuki','hyundai','ford'] as $key) {
-        if ($haystack !== '' && strpos($haystack, $key) !== false) return $pool[$key];
+        if ($haystack !== '' && strpos($haystack, $key) !== false) { $pick = $pool[$key]; break; }
     }
-    $pick = 'default_' . (((int)($car['maxe'] ?? $index) + $index) % 10);
-    return $pool[$pick] ?? $pool['default_0'];
+    if ($pick === null) {
+        $k = 'default_' . (((int)($car['maxe'] ?? $index) + $index) % 10);
+        $pick = $pool[$k] ?? $pool['default_0'];
+    }
+    // Kiểm tra file ảnh mẫu có thật trên ổ đĩa không; nếu thiếu thì dùng SVG minh họa (không bao giờ hiện ảnh vỡ)
+    $rel = ltrim((string)parse_url($pick, PHP_URL_PATH), '/');
+    if (BASE_URL !== '' && strpos('/' . $rel, BASE_URL . '/') === 0) {
+        $rel = ltrim(substr('/' . $rel, strlen(BASE_URL)), '/');
+    }
+    if ($rel !== '' && is_file(dirname(__DIR__) . '/' . $rel)) return $pick;
+    return car_placeholder_svg(trim(($car['hangxe'] ?? '') . ' ' . ($car['dongxe'] ?? '')) ?: 'Chưa có ảnh xe');
 }
 
 function car_title(array $car): string {
@@ -248,6 +296,11 @@ function secure_session_start(): void {
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: SAMEORIGIN');
         header('Referrer-Policy: same-origin');
+        header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+        header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://cdn.jsdelivr.net; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
+        if (is_https()) {
+            header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+        }
     }
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
@@ -418,18 +471,36 @@ function parse_money_input($raw): ?float {
 }
 
 
-/** Số liệu "cần xử lý" dùng chung cho chuông thông báo và trang Tổng quan (chỉ đếm phần người dùng được phép xem). */
+/** Số liệu "cần xử lý" dùng chung cho chuông thông báo và trang Tổng quan (chỉ đếm đúng việc thuộc trách nhiệm từng vai trò). */
 function attention_counts(PDO $pdo): array {
     static $cache = null;
     if ($cache !== null) return $cache;
-    $out = ['mua_cho_duyet' => 0, 'no_qua_han' => 0, 'cpb_cho_xn' => 0, 'spa_dang_lam' => 0, 'spa_cho_duyet' => 0, 'dao_cho_duyet' => 0, 'ton_lau' => 0];
+    $out = [
+        'mua_cho_duyet' => 0, 'mua_can_xuly' => 0, 'mua_cho_kiemdinh' => 0,
+        'no_qua_han' => 0, 'cpb_cho_xn' => 0, 'spa_dang_lam' => 0, 'spa_cho_duyet' => 0,
+        'dao_cho_duyet' => 0, 'ton_lau' => 0, 'giayto_cho_xm' => 0, 'sangten_chua_xong' => 0,
+    ];
     try {
-        if (can('mua.xem')) $out['mua_cho_duyet'] = (int)$pdo->query("SELECT COUNT(*) FROM phieunhap WHERE trangthai = 'CHO_DUYET'")->fetchColumn();
+        if (can('mua.duyet')) {
+            $out['mua_cho_duyet'] = (int)$pdo->query("SELECT COUNT(*) FROM phieunhap WHERE trangthai = 'CHO_DUYET'")->fetchColumn();
+        }
+        if (can('mua.tao') || can('mua.hoantat')) {
+            $out['mua_can_xuly'] = (int)$pdo->query("SELECT COUNT(*) FROM phieunhap WHERE trangthai IN ('CAN_BO_SUNG','DA_DUYET')")->fetchColumn();
+        }
+        if (can('kiemdinh.tao')) {
+            $out['mua_cho_kiemdinh'] = (int)$pdo->query("SELECT COUNT(*) FROM phieunhap p WHERE p.trangthai IN ('NHAP','CAN_BO_SUNG') AND NOT EXISTS (SELECT 1 FROM kiemdinh_xe k WHERE k.maphieunhap = p.maphieunhap)")->fetchColumn();
+        }
         if (can('congno.xem')) $out['no_qua_han'] = (int)$pdo->query("SELECT COUNT(*) FROM congno WHERE trangthai NOT IN ('DA_THANH_TOAN','DA_HUY') AND han_thanhtoan < CURDATE()")->fetchColumn();
-        if (can('cpb.xem')) $out['cpb_cho_xn'] = (int)$pdo->query("SELECT COUNT(*) FROM chiphi_ban WHERE trangthai = 'CHO_XAC_NHAN'")->fetchColumn();
+        if (can('cpb.xacnhan')) $out['cpb_cho_xn'] = (int)$pdo->query("SELECT COUNT(*) FROM chiphi_ban WHERE trangthai = 'CHO_XAC_NHAN'")->fetchColumn();
         if (can('spa.xem')) $out['spa_dang_lam'] = (int)$pdo->query("SELECT COUNT(*) FROM phieuspa WHERE trangthai IN ('OPEN','IN_PROGRESS')")->fetchColumn();
         if (can('spa.duyet')) $out['spa_cho_duyet'] = (int)$pdo->query("SELECT COUNT(*) FROM phieuspa WHERE duyet_trangthai = 'CHO_DUYET' AND trangthai IN ('OPEN','IN_PROGRESS')")->fetchColumn();
         if (can('dao.duyet')) $out['dao_cho_duyet'] = (int)$pdo->query("SELECT COUNT(*) FROM dao_don_ban WHERE trangthai = 'CHO_DUYET'")->fetchColumn();
+        if (can('giayto.xacminh')) {
+            $out['giayto_cho_xm'] = (int)$pdo->query("SELECT COUNT(DISTINCT g.maxe) FROM giayto_xe g JOIN xe x ON x.maxe = g.maxe WHERE g.trangthai_xacminh = 'CHUA_XAC_MINH' AND x.trangthai IN ('NEW','SPA')")->fetchColumn();
+        }
+        if (can('gd.ban')) {
+            $out['sangten_chua_xong'] = (int)$pdo->query("SELECT COUNT(*) FROM phieuban p LEFT JOIN sangten_hoso s ON s.maphieuban = p.maphieuban WHERE p.trangthai_giaodich = 'SOLD' AND COALESCE(s.buoc_hientai, 'CHO_RUT_HOSO') <> 'HOAN_TAT'")->fetchColumn();
+        }
         if (can('xe.xem')) {
             $nguong = max(1, (int)policy_value($pdo, 'NGUONG_TON_LAU', 60));
             $st = $pdo->prepare("SELECT COUNT(*) FROM xe x WHERE x.trangthai IN ('NEW','SPA','READY','DEPOSITED') AND " . stock_age_sql() . " > ?");
@@ -452,6 +523,57 @@ function money_compact($amount): string {
 
 require_once __DIR__ . '/dot4.php';
 require_once __DIR__ . '/labels.php';
+
+/** Tính thông số phân trang an toàn (luôn trong phạm vi [1..pages]). */
+function paginate_info(int $total, int $perPage = 25, string $param = 'page'): array {
+    $perPage = max(1, min(200, $perPage));
+    $pages = max(1, (int)ceil($total / $perPage));
+    $page = max(1, min($pages, (int)($_GET[$param] ?? 1)));
+    return [
+        'total'   => $total,
+        'per'     => $perPage,
+        'page'    => $page,
+        'pages'   => $pages,
+        'offset'  => ($page - 1) * $perPage,
+        'from'    => $total > 0 ? (($page - 1) * $perPage + 1) : 0,
+        'to'      => min($total, $page * $perPage),
+        'param'   => $param,
+    ];
+}
+
+/** Hiển thị thanh phân trang gọn, tự động giữ nguyên mọi tham số lọc hiện có trên URL. */
+function render_pagination(array $pg): string {
+    if (($pg['pages'] ?? 1) <= 1) return '';
+    $param = $pg['param'] ?? 'page';
+    $cur = (int)$pg['page'];
+    $pages = (int)$pg['pages'];
+    $q = $_GET;
+    $link = function (int $p) use ($q, $param): string {
+        $q[$param] = $p;
+        return '?' . http_build_query($q);
+    };
+    $start = max(1, $cur - 2);
+    $end = min($pages, $cur + 2);
+
+    $html = '<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2 border-top small">';
+    $html .= '<span class="text-muted">Hiển thị <b>' . (int)$pg['from'] . '–' . (int)$pg['to'] . '</b> / ' . (int)$pg['total'] . '</span>';
+    $html .= '<nav aria-label="Phân trang"><ul class="pagination pagination-sm mb-0">';
+    $html .= '<li class="page-item ' . ($cur <= 1 ? 'disabled' : '') . '"><a class="page-link" href="' . e($link(max(1, $cur - 1))) . '">&laquo;</a></li>';
+    if ($start > 1) {
+        $html .= '<li class="page-item"><a class="page-link" href="' . e($link(1)) . '">1</a></li>';
+        if ($start > 2) $html .= '<li class="page-item disabled"><span class="page-link">…</span></li>';
+    }
+    for ($i = $start; $i <= $end; $i++) {
+        $html .= '<li class="page-item ' . ($i === $cur ? 'active' : '') . '"><a class="page-link" href="' . e($link($i)) . '">' . $i . '</a></li>';
+    }
+    if ($end < $pages) {
+        if ($end < $pages - 1) $html .= '<li class="page-item disabled"><span class="page-link">…</span></li>';
+        $html .= '<li class="page-item"><a class="page-link" href="' . e($link($pages)) . '">' . $pages . '</a></li>';
+    }
+    $html .= '<li class="page-item ' . ($cur >= $pages ? 'disabled' : '') . '"><a class="page-link" href="' . e($link(min($pages, $cur + 1))) . '">&raquo;</a></li>';
+    $html .= '</ul></nav></div>';
+    return $html;
+}
 
 /** Thông tin showroom (tên, địa chỉ, điện thoại, email): config/showroom.php, ghi đè bằng config/showroom.local.php nếu có. */
 function showroom_info(): array {

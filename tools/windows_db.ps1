@@ -79,11 +79,16 @@ foreach ($x in $xamppRoots) {
   Write-Host "Tim thay XAMPP tai $x - khoi dong MySQL cua XAMPP (cong $port) ..."
   Start-Process -FilePath "$x\bin\mysqld.exe" -ArgumentList "--defaults-file=`"$x\bin\my.ini`" --standalone" -WindowStyle Hidden | Out-Null
   if (Wait-Port $port 45) {
-    $r = Test-Login $port
-    if ($r -eq 0) { Save-Port $port; Write-Host "MySQL XAMPP da san sang (cong $port)"; exit 0 }
-    if ($r -eq 2) { Denied-Help $port; exit 1 }
+    $r = 1
+    for ($try = 0; $try -lt 10; $try++) {
+      $r = Test-Login $port
+      if ($r -eq 0) { Save-Port $port; Write-Host "MySQL XAMPP da san sang (cong $port)"; exit 0 }
+      if ($r -eq 2) { Denied-Help $port; exit 1 }
+      Start-Sleep -Seconds 1
+    }
   }
-  Write-Host 'MySQL XAMPP khong len duoc - thu tiep.'
+  Write-Host "[!] MySQL XAMPP tai $x chua san sang o cong $port. Khong tai ban portable trang de tranh lech du lieu."
+  exit 1
 }
 
 # 3) May chu khac da chay san: chi dung neu dang nhap duoc

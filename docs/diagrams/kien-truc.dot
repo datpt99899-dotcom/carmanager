@@ -1,14 +1,15 @@
 digraph G { rankdir=TB; splines=ortho; nodesep=0.35; ranksep=0.55; bgcolor="white";
  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, margin="0.18,0.10", penwidth=1.2];
  edge [fontname="DejaVu Sans", fontsize=9, color="#4b5d7e", penwidth=1.2];
- user [label="Trình duyệt\n(Bootstrap 5.3 · giao diện tối/sáng · responsive)", fillcolor="#e8f0fe", color="#2f7bff"];
- subgraph cluster_app { label="Ứng dụng PHP 8 (không framework, kiến trúc theo phân hệ)"; fontname="DejaVu Sans"; fontsize=12; style="rounded"; color="#9db1d8"; bgcolor="#f7f9fc";
-   pages [label="Trang theo phân hệ\ncars · purchases · spa · transactions\nfinance · customers · reports · inventory · admin", fillcolor="#ffffff", color="#2f7bff"];
-   partials [label="partials/\nkhung giao diện (sidebar, topbar)", fillcolor="#ffffff", color="#2f7bff"];
-   core [label="config/ — lõi nghiệp vụ\nauth · permissions (RBAC) · helpers\nfinance (sổ, công nợ) · purchase · dot4 (giá, giấy tờ, tồn kho)\nreversal (đảo đơn) · labels · legacy", fillcolor="#fff4d6", color="#e0a100"];
-   tools [label="tools/\nmigrate · install · kiemtra_du_lieu\nchay.bat (chạy 1 lệnh trên Windows)", fillcolor="#ffffff", color="#2f7bff"];
+ user [label="Trình duyệt & Điện thoại (Wi-Fi LAN / Cloudflare HTTPS)\nBootstrap 5.3 · giao diện sáng/tối · responsive · phân trang", fillcolor="#e8f0fe", color="#2f7bff"];
+ router [label="router.php / Apache .htaccess\nChặn truy cập config, backups, tools, dotfiles & PHP trong uploads/", fillcolor="#eef2ff", color="#4f46e5"];
+ subgraph cluster_app { label="Ứng dụng PHP 8 (không framework, tách lớp theo phân hệ)"; fontname="DejaVu Sans"; fontsize=12; style="rounded"; color="#9db1d8"; bgcolor="#f7f9fc";
+   pages [label="Trang theo phân hệ\ncars · purchases · spa · transactions (sang tên)\nfinance · customers (CRM) · reports · inventory · admin", fillcolor="#ffffff", color="#2f7bff"];
+   partials [label="partials/ + assets/\nkhung sidebar/topbar · style.css?v=9 · ui.js (tiền tỷ/triệu/nghìn)", fillcolor="#ffffff", color="#2f7bff"];
+   core [label="config/ — lõi nghiệp vụ & truy vấn\nauth · permissions (49 quyền × 7 vai trò) · helpers (CSP, CSRF, phân trang)\nfinance · purchase · dot4 · reversal · showroom_plus · dashboard · views_data", fillcolor="#fff4d6", color="#e0a100"];
+   tools [label="tools/ & .bat vận hành\nmigrate · install · setup_db_user (car_app) · backup/restore (SHA-256)\nchay_showroom.bat · mo_online_mienphi.bat · saoluu.bat", fillcolor="#ffffff", color="#2f7bff"];
  }
- db [label="MariaDB / MySQL\n22 bảng · 47 khóa ngoại · 4 trigger bảo vệ sổ\nmigration đánh số 001–010", shape=cylinder, fillcolor="#e6f6ec", color="#22a05a"];
- tests [label="Kiểm thử\ntests/e2e.php (388 kiểm tra, HTTP thật)\ntests/vong_doi_xe.py (105 bước)", fillcolor="#fde8ee", color="#e0345a"];
- user -> pages [label=" HTTP"]; pages -> partials; pages -> core; core -> db [label=" PDO\n giao dịch + khóa dòng"]; tools -> db; tests -> pages [style=dashed, label=" gọi như người dùng"]; tests -> db [style=dashed];
+ db [label="MariaDB / MySQL (tài khoản riêng car_app)\n39 bảng · khóa ngoại · trigger bảo vệ sổ chỉ-thêm\nmigration đánh số 001–011", shape=cylinder, fillcolor="#e6f6ec", color="#22a05a"];
+ tests [label="Kiểm thử tự động (GitHub Actions CI)\ntests/unit_finance.php (39 unit test)\ntests/e2e.php (388 kiểm tra) · vong_doi_xe.py (105 bước)", fillcolor="#fde8ee", color="#e0345a"];
+ user -> router [label=" HTTPS / HTTP"]; router -> pages; pages -> partials; pages -> core; core -> db [label=" PDO\n giao dịch + khóa dòng"]; tools -> db; tests -> pages [style=dashed, label=" gọi như người dùng"]; tests -> db [style=dashed];
 }

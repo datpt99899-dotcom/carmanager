@@ -1,14 +1,16 @@
 digraph G { rankdir=LR; nodesep=0.28; ranksep=0.8; bgcolor="white";
  node [shape=record, fontname="DejaVu Sans", fontsize=12, style="filled", fillcolor="#f7f9fc", color="#7a8fb8", penwidth=1.2];
  edge [fontname="DejaVu Sans", fontsize=10, color="#4b5d7e", arrowsize=0.8, penwidth=1.1];
- xe [label="{xe|hồ sơ xe\lbienso · sokhung\ltrangthai\lgiavon · giaban_dukien\lgiasan · ngaynhap\lngay_nhap_lai\l}", fillcolor="#e8f0fe", color="#2f7bff"];
+ xe [label="{xe|hồ sơ xe\lbienso · sokhung · phien_ban\lhop_so · nhien_lieu · so_doi_chu\ltrangthai · giavon · giaban_dukien\lgiasan · ngaynhap · ngay_nhap_lai\l}", fillcolor="#e8f0fe", color="#2f7bff"];
+ dm [label="{danhmuc_xe|hãng xe · dòng xe\lchuẩn hóa gợi ý\l}", fillcolor="#ecfeff", color="#0891b2"];
+ ha [label="{hinhanh_xe|album nhiều ảnh\lnhom_anh · la_anh_chinh\l}", fillcolor="#ecfeff", color="#0891b2"];
  phieunhap [label="{phieunhap|đề xuất mua\ltrangthai · giachao\lgiamua_thucte\l}"];
  kd [label="{kiemdinh_xe\lhangmuc_kiemdinh|kết quả, hạng mục,\lchi phí sửa\l}"];
  pv [label="{phienban_dexuat|dự toán bất biến\lROI · lợi nhuận gộp\l}"];
- spa [label="{phieuspa\lchitietspa|nguoi_lap\lnguoi_nghiemthu\lduyet_trangthai\l}"];
+ spa [label="{phieuspa\lchitietspa|nguoi_lap · nguoi_nghiemthu\lduyet_trangthai\l}"];
  dt [label="{doitac|gara / ngân hàng\l}"];
- gt [label="{giayto_xe|loại · số đã che\ltrạng thái xác minh\l}"];
+ gt [label="{giayto_xe|loại · số đã che\lngày hết hạn · xác minh\l}"];
  lg [label="{lichsu_gia_xe|giá cũ → mới\lngười đổi · lý do\l}"];
  lt [label="{trangthaixe_log|lịch sử trạng thái\l(chỉ thêm)\l}", fillcolor="#fde8ee", color="#e0345a"];
- xe -> phieunhap [label=" 1-n"]; phieunhap -> kd; phieunhap -> pv; xe -> spa [label=" 1-n"]; spa -> dt; xe -> gt; xe -> lg; xe -> lt;
+ dm -> xe [style=dashed, label=" gợi ý"]; xe -> ha [label=" 1-n"]; xe -> phieunhap [label=" 1-n"]; phieunhap -> kd; phieunhap -> pv; xe -> spa [label=" 1-n"]; spa -> dt; xe -> gt; xe -> lg; xe -> lt;
 }

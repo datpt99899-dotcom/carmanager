@@ -17,6 +17,10 @@ function audit_action_labels(): array {
         'TAO_CONG_NO' => 'Tạo công nợ', 'THU_CONG_NO' => 'Thu công nợ', 'TRA_CONG_NO' => 'Trả công nợ', 'DAO_BUT_TOAN' => 'Đảo bút toán',
         'TAO_CHI_PHI_BAN' => 'Lập chi phí bán hàng', 'XAC_NHAN_CHI_PHI_BAN' => 'Xác nhận chi phí bán hàng', 'TU_CHOI_CHI_PHI_BAN' => 'Từ chối chi phí bán hàng',
         'DAT_CHINH_SACH' => 'Đặt chính sách mới',
+        'TAI_ANH_XE' => 'Tải ảnh vào album xe', 'DOI_ANH_CHINH_XE' => 'Đổi ảnh đại diện xe', 'XOA_ANH_XE' => 'Xóa ảnh trong album xe',
+        'THEM_HANG_XE' => 'Thêm hãng xe', 'THEM_DONG_XE' => 'Thêm dòng xe',
+        'TAO_LICH_HEN' => 'Tạo lịch hẹn khách', 'CAP_NHAT_LICH_HEN' => 'Cập nhật lịch hẹn khách',
+        'CAP_NHAT_SANG_TEN' => 'Cập nhật tiến độ rút hồ sơ / sang tên',
     ];
 }
 function audit_action_label(string $code): string {
@@ -40,7 +44,10 @@ function object_link(?string $type, $id): ?string {
 function object_label(?string $type, $id): string {
     if (!$type) return '';
     $n = object_type_labels()[$type] ?? ucfirst(str_replace('_', ' ', $type));
-    return $n . ((int)$id > 0 ? ' #' . (int)$id : '');
+    $num = (int)$id;
+    if ($num <= 0) return $n;
+    $prefix = ['phieuban' => 'PB', 'phieunhap' => 'PN', 'phieuspa' => 'SPA', 'khachhang' => 'KH', 'xe' => 'XE'][$type] ?? '';
+    return $prefix !== '' ? ($n . ' ' . $prefix . '-' . str_pad((string)$num, 3, '0', STR_PAD_LEFT)) : ($n . ' #' . $num);
 }
 
 /** Từ điển gộp: mọi mã nội bộ (trạng thái, loại giao dịch, loại giấy tờ, loại chi phí...) → tiếng Việt. */

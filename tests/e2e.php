@@ -274,7 +274,7 @@ foreach (['DAT_COC', 'HUY_COC', 'XAC_NHAN_BAN', 'DOI_TRANG_THAI_XE', 'TAO_TAI_KH
 try { $pdo->exec("UPDATE nhatky_hethong SET hanhdong='x' LIMIT 1"); ok(false, 'nhật ký không sửa được'); } catch (PDOException $e) { ok(true, 'nhật ký không sửa được (trigger chặn)'); }
 try { $pdo->exec('DELETE FROM nhatky_hethong LIMIT 1'); ok(false, 'nhật ký không xóa được'); } catch (PDOException $e) { ok(true, 'nhật ký không xóa được (trigger chặn)'); }
 require_once $root . '/config/helpers.php';
-$cases = [[25500000, '25.500.000 đ'], [1500000, '1.500.000 đ'], [0, '0'], [25000000, '25 triệu'], [1999999999, '1.999.999.999 đ'], [750000, '750 nghìn'], [-3000000, '-3 triệu'], [1000000000, '1 tỉ'], [1250000000, '1 tỉ 250 triệu'], [12345.5, '12.345,50 đ']];
+$cases = [[25500000, '25 triệu 500 nghìn'], [1500000, '1 triệu 500 nghìn'], [0, '0'], [25000000, '25 triệu'], [1999999999, '1.999.999.999 đ'], [750000, '750 nghìn'], [-3000000, '-3 triệu'], [1000000000, '1 tỷ'], [1250000000, '1 tỷ 250 triệu'], [12345.5, '12.345,50 đ']];
 foreach ($cases as [$in, $out]) { $got = money($in); ok($got === $out, "money($in) = \"$out\"", "nhận \"$got\""); }
 
 

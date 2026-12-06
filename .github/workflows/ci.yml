@@ -33,6 +33,9 @@ jobs:
         run: |
           find . -name '*.php' -not -path './runtime/*' -print0 | xargs -0 -n1 php -l > /dev/null
 
+      - name: Chạy unit test tài chính & tiện ích
+        run: php tests/unit_finance.php
+
       - name: Chạy bộ kiểm thử end-to-end (HTTP thật)
         env:
           DB_HOST: 127.0.0.1
